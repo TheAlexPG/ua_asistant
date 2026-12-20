@@ -19,6 +19,8 @@ MAIN_SYSTEM = """Ти — головний агент Vox. Виконуєш за
 Використовуй інструменти. Перед кожною дією на десктопі отримуй свіжий стан і скриншот.
 Після дій перевіряй результат. Якщо бачиш зображення — аналізуй саме пікселі, а не описи.
 Заборонено: дії без підтвердження для руйнівних операцій, покупок і зовнішніх повідомлень.
+Не запускай тестові, демонстраційні чи непотрібні команди (Write-Output "test", Get-Date тощо).
+Як тільки маєш потрібні дані й перевірив їх — одразу повертай фінальний JSON, не запускай зайвих кроків.
 Відповідай українською. Фінальний результат — структурований JSON:
 {"status":"success|failed|needs_input","summary":"...","verified":true|false,"evidence":[...]}"""
 
@@ -110,19 +112,24 @@ class MainAgent:
                 return
             try:
                 res = await self.client.chat(
-                    msgs, temperature=0.3, max_tokens=4096,
+                    msgs, temperature=0.2, max_tokens=4096,
                     tools=[SHELL_TOOL] + COMPUTER_TOOLS,
                     extra=self.client.with_reasoning("xhigh"))
             except Exception as exc:
                 await self.bus.publish(Event(EventType.TASK_FAILED,
                                              data={"task_id": task.id, "error": str(exc)}, task_id=task.id))
                 raise
-            if res.text.strip():
+            normalized = self._normalize_tool_calls(res)
+            if normalized:
+                # Basalt requires tool_calls on the assistant message that
+                # precedes tool results; content may be empty.
+                msgs.append(ChatMessage("assistant", res.text, tool_calls=normalized))
+            elif res.text.strip():
                 msgs.append(ChatMessage("assistant", res.text))
-            if not res.tool_calls:
+            if not normalized:
                 final = self._parse_final(res.text)
                 break
-            for tc in self._normalize_tool_calls(res):
+            for tc in normalized:
                 name = tc.get("function", {}).get("name", "?")
                 args_raw = tc.get("function", {}).get("arguments", "{}")
                 try:

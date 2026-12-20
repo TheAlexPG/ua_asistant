@@ -22,6 +22,11 @@ class FakeBasalt:
     async def chat(self, msgs, **kw):
         self.calls += 1
         assert kw.get("extra", {}).get("reasoning_effort") == "xhigh"
+        if self.calls == 2:
+            # The assistant message preceding the tool result MUST carry
+            # tool_calls (Basalt rejects otherwise with 400).
+            assert msgs[-2].tool_calls, msgs[-2]
+            assert msgs[-1].role == "tool"
         return self.script.pop(0)
 
 

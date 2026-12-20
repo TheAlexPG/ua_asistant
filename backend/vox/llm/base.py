@@ -107,7 +107,9 @@ class OpenAICompatibleClient:
             payload.update(extra)
         async with self._client.stream("POST", f"{self.base_url}/chat/completions",
                                        json=payload, headers=self.headers) as resp:
-            resp.raise_for_status()
+            if resp.status_code >= 400:
+                body = (await resp.aread()).decode("utf-8", errors="replace")[:500]
+                raise RuntimeError(f"LLM {resp.status_code}: {body}")
             async for line in resp.aiter_lines():
                 if not line.startswith("data:"):
                     continue

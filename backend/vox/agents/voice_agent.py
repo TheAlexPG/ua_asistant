@@ -115,6 +115,8 @@ class VoiceAgent:
         """Fire-and-forget background awareness via the scheduler's
         background lane (latest-frame-wins). Never spoken proactively."""
         async def _job():
+            if self.scheduler.foreground_active:
+                return  # foreground conversation wins; frame stays in buffer
             frame = await self.broker.get_latest()
             if frame is None or not frame.is_keyframe:
                 return

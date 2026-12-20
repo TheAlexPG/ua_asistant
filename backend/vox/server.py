@@ -70,6 +70,13 @@ class App:
         self._mic_enabled = False
         self._last_task_id: str | None = None
         self._bus_task = asyncio.create_task(self._bus_forward())
+        # Background visual awareness: on significant screen change, let the
+        # Voice Agent observe the new frame (latest-frame-wins, never
+        # pre-empting a foreground conversation).
+        self.bus.subscribe(EventType.SCREEN_CHANGED, self._on_screen_changed)
+
+    async def _on_screen_changed(self, ev: Event) -> None:
+        self.voice.background_observe()
 
     # -- event fan-out -----------------------------------------------------
     async def _bus_forward(self) -> None:

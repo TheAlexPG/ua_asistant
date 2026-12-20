@@ -21,6 +21,7 @@ class Priority(IntEnum):
 class VisualScheduler:
     def __init__(self):
         self._fg_lock = asyncio.Lock()          # foreground requests serialize
+        self._fg_active = False
         self._bg_task: asyncio.Task | None = None
         self._bg_cancel = asyncio.Event()
 
@@ -28,7 +29,15 @@ class VisualScheduler:
         """Run a foreground job exclusively; cancels pending background work."""
         self.cancel_background()
         async with self._fg_lock:
-            return await coro_fn()
+            self._fg_active = True
+            try:
+                return await coro_fn()
+            finally:
+                self._fg_active = False
+
+    @property
+    def foreground_active(self) -> bool:
+        return self._fg_active
 
     def submit_background(self, coro_fn) -> None:
         """Schedule background work; replaces any pending background job."""

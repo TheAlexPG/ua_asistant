@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import uvicorn
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -69,7 +69,7 @@ class App:
         self._mic_task: asyncio.Task | None = None
         self._mic_enabled = False
         self._last_task_id: str | None = None
-        self._bus_task = asyncio.create_task(self._bus_forward())
+        self._bus_task: asyncio.Task | None = None  # created in start()
         # Background visual awareness: on significant screen change, let the
         # Voice Agent observe the new frame (latest-frame-wins, never
         # pre-empting a foreground conversation).
@@ -94,6 +94,7 @@ class App:
 
     # -- lifecycle -----------------------------------------------------------
     async def start(self) -> None:
+        self._bus_task = asyncio.create_task(self._bus_forward())
         vc = self.cfg["voice_agent"]
         if vc.get("auto_start", True):
             try:
@@ -148,7 +149,8 @@ class App:
         self.llama_mgr.stop()
         await self.basalt.close()
         await self.voice_client.close()
-        self._bus_task.cancel()
+        if self._bus_task:
+            self._bus_task.cancel()
 
     # -- mic loop -------------------------------------------------------------
     def set_mic(self, enabled: bool) -> None:
@@ -288,6 +290,20 @@ def create_app(cfg: dict | None = None) -> FastAPI:
     async def stop():
         app_state.controller.stop_speaking()
         return {"stopped": True}
+
+    @api.post("/api/shutdown")
+    async def shutdown(request: Request):
+        """Quit the whole app: uvicorn exits, lifespan shutdown stops
+        llama-server, capturer and clients. Used by the desktop shell
+        (window close) and the UI 'Вийти' button."""
+        srv = getattr(request.app.state, "server", None)
+        if srv is not None:
+            srv.should_exit = True
+        else:
+            # Fallback when run under plain uvicorn: exit the process.
+            import os
+            os._exit(0)
+        return {"shutting_down": True}
 
     @api.post("/api/task")
     async def submit_task(body: TaskIn):

@@ -16,6 +16,9 @@ Basalt Glimmer already resident (~22 GB GPU used at measurement).
 | HolosTTS warmup | 10.9 s | Model load + stress frontend |
 | Parakeet-uk ASR (sherpa int8, CPU) | 0.05 s / clip | 100% word accuracy on 2 Holos-synthesized Ukrainian clips |
 | End-to-end spoken reply | 8.8 s total | Text → Qwen → Holos → playback (includes playback drain) |
+| HolosTTS streaming first chunk | ~0.3 s after warmup | 6 chunks for a 6.5 s phrase, playback starts before synthesis ends |
+| Main Agent Notepad scenario | 4 steps, verified | list → focus → type → verify (after one-call-per-turn fix) |
+| Capture (final) | 21.8 FPS | Integration re-test after polish |
 
 Targets (TZ §18): <700 ms to first audible speech (needs streaming TTS + streaming LLM),
 <1.5 s visual first answer (currently 8.6 s — optimize: smaller

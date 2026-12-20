@@ -14,5 +14,6 @@ sherpa-onnx>=2.0.4
 holos-tts-onnx>=0.4
 git+https://github.com/patriotyk/ukrainian-word-stress.git
 git+https://github.com/patriotyk/ipa-uk.git
+pywebview>=6.0
 pytest>=8.0
 pytest-asyncio>=0.24

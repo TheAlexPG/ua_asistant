@@ -70,6 +70,11 @@ class HolosTTSEngine(TTSEngine):
 
     def _load(self):
         if self._tts is None:
+            import os
+            # torch + onnxruntime ship separate OpenMP runtimes; without
+            # this the process intermittently dies with OMP Error #135.
+            os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+            os.environ.setdefault("OMP_NUM_THREADS", "8")
             import onnxruntime as ort
             from holos_onnx import HolosTTS
             from ukrainian_word_stress import Stressifier
@@ -80,7 +85,7 @@ class HolosTTSEngine(TTSEngine):
             torch.load = lambda *a, **k: _orig_load(*a, **{**k, "weights_only": False})
             providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider")
                          if p in ort.get_available_providers()]
-            self._tts = HolosTTS(self.model, providers=providers)
+            self._tts = HolosTTS(self.model, providers=providers, streaming=True)
             self._stress = Stressifier()
         return self._tts, self._stress
 
@@ -97,12 +102,31 @@ class HolosTTSEngine(TTSEngine):
         return ipa(stress(text))
 
     async def synthesize(self, text: str):
+        """Stream 1-second chunks as they are generated, so playback can
+        start long before the whole phrase is synthesized."""
         import asyncio
         tts, _ = self._load()
-        phonemes = await asyncio.to_thread(self._phonemes, text)
+        phonemes = self._phonemes(text)  # ~100 ms; keep OpenMP in main thread
+        queue: asyncio.Queue = asyncio.Queue()
+        loop = asyncio.get_running_loop()
 
-        def _gen():
-            return tts.generate(phonemes, voice=self.voice, speed=self.speed)
+        def _produce():
+            try:
+                for chunk in tts.stream(phonemes, voice=self.voice, speed=self.speed):
+                    loop.call_soon_threadsafe(
+                        queue.put_nowait,
+                        (np.asarray(chunk, dtype=np.float32).reshape(-1), self.sample_rate))
+            except Exception as exc:  # propagate instead of deadlocking
+                loop.call_soon_threadsafe(queue.put_nowait, exc)
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait, None)
 
-        audio = await asyncio.to_thread(_gen)
-        yield (np.asarray(audio, dtype=np.float32).reshape(-1), self.sample_rate)
+        task = asyncio.ensure_future(asyncio.to_thread(_produce))
+        while True:
+            item = await queue.get()
+            if item is None:
+                break
+            if isinstance(item, Exception):
+                raise item
+            yield item
+        await task

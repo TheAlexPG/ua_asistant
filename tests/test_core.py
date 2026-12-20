@@ -75,6 +75,8 @@ def test_delegation_routing():
     # No LLM/broker needed for the pure routing predicate.
     va = VoiceAgent.__new__(VoiceAgent)
     assert va._needs_main("Подивись, скільки вільної відеопам'яті")
+    assert va._needs_main("Подивись, скільки зараз вільної відеопам'яті.")
+    assert not va._needs_main("Якого кольору найбільше коло?")
     assert va._needs_main("Відкрий блокнот і напиши привіт")
     assert va._needs_main("Скільки оперативної пам'яті вільно?")
     assert not va._needs_main("Привіт, як справи?")

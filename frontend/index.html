@@ -91,6 +91,9 @@
     <div id="tasks"><div style="color:var(--dim)">Немає активних завдань</div></div>
     <h3>Метрики (P50 / P95)</h3>
     <div id="metrics"></div>
+    <h3>Історія розмови</h3>
+    <div id="history" style="font-size:12.5px;color:var(--dim)"></div>
+    <button id="btnHistory" style="margin-top:8px">Оновити історію</button>
   </aside>
 </main>
 
@@ -137,6 +140,11 @@ setInterval(refreshStatus, 1500); refreshStatus();
 $('btnMic').onclick = async () => { state.mic = !state.mic; await post('/api/mic/toggle', {enabled: state.mic}); $('btnMic').classList.toggle('on', state.mic); };
 $('btnVision').onclick = async () => { state.vision = !state.vision; await post('/api/vision/toggle', {enabled: state.vision}); $('btnVision').classList.toggle('on', state.vision); };
 $('btnStop').onclick = () => post('/api/stop');
+$('btnHistory').onclick = async () => {
+  const rows = await (await fetch('/api/history?limit=20')).json();
+  $('history').innerHTML = rows.map(r =>
+    `<div><b style="color:${r.role==='user'?'var(--accent)':'var(--text)'}">${r.role}</b> — ${r.text.replace(/</g,'&lt;')}</div>`).join('') || 'порожньо';
+};
 $('btnTask').onclick = async () => {
   const goal = prompt('Завдання для Main Agent (Glimmer):'); if(!goal) return;
   const r = await post('/api/task', {goal, requires_vision: state.vision});

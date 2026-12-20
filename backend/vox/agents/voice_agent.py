@@ -82,9 +82,20 @@ class VoiceAgent:
         return any(h in low for h in VISUAL_HINTS)
 
     def _needs_main(self, text: str) -> bool:
-        """System metrics / computer actions must go to the Main Agent."""
-        low = text.lower()
-        return any(h in low for h in ACTION_HINTS)
+        """System metrics / computer actions must go to the Main Agent.
+        Stem-based: 'відеопам'яті' / 'відеопам'ять' / 'скільки зараз
+        вільної' must all match."""
+        low = text.lower().replace("ʼ", "'").replace("`", "'")
+        if any(h in low for h in ACTION_HINTS):
+            return True
+        # Stems for resource metrics in any grammatical form.
+        if any(s in low for s in ("пам'ят", "відеопам", "оперативн",
+                                  "nvidia", "vram", "процесор", "температур")):
+            return True
+        # "скільки ... вільної/зайнято ... пам'яті/диску/простору"
+        if "скільки" in low and any(w in low for w in ("вільн", "зайнято", "диск", "простір", "пам")):
+            return True
+        return False
 
     async def _delegate_forced(self, text: str) -> VoiceResult:
         """Deterministic delegation: ask the LLM only for a short spoken

@@ -94,13 +94,24 @@ const HEADER_SCRIPT: &str = r#"
     bar.setAttribute('data-tauri-drag-region','');
     bar.style.cssText='position:fixed;top:0;left:0;right:0;height:48px;z-index:9999;display:flex;align-items:center;gap:14px;padding:0 12px 0 16px;background:linear-gradient(90deg,#030507,#07131c 55%,#030507);border-bottom:1px solid rgba(34,211,238,.55);box-shadow:0 0 18px rgba(34,211,238,.18);user-select:none;font-family:Consolas,"JetBrains Mono",monospace';
     bar.innerHTML='<span style="font-weight:700;letter-spacing:.34em;color:#67e8f9;text-shadow:0 0 12px rgba(34,211,238,.8)">VOX</span><span style="font-size:11px;letter-spacing:.18em;color:#7dd3fc;text-transform:uppercase">LOCAL ASSISTANT // HUD</span><span style="flex:1"></span>';
-    [['\u2014','win_min'],['\u25A1','win_max'],['\u00D7','win_close']].forEach(function(b){
+    function win(){ return window.__TAURI__ && window.__TAURI__.window ? window.__TAURI__.window.getCurrentWindow() : null; }
+    [['\u2014', function(){ var w=win(); if(w) w.minimize(); }],
+     ['\u25A1', function(){ var w=win(); if(w) w.toggleMaximize(); }],
+     ['\u00D7',  function(){ var w=win(); if(w) w.close(); }]].forEach(function(b){
       var btn=document.createElement('button'); btn.textContent=b[0];
       btn.style.cssText='width:42px;height:32px;border-radius:6px;border:1px solid rgba(34,211,238,.35);background:rgba(34,211,238,.07);color:#e0f2fe;font-size:15px;cursor:pointer;line-height:1';
       btn.onmouseenter=function(){btn.style.background='rgba(34,211,238,.22)'};
       btn.onmouseleave=function(){btn.style.background='rgba(34,211,238,.07)'};
-      btn.onclick=function(e){e.stopPropagation(); if(window.__TAURI__){window.__TAURI__.core.invoke(b[1])}};
+      btn.onclick=function(e){e.stopPropagation(); b[1]();};
       bar.appendChild(btn);
+    });
+    bar.addEventListener('mousedown', function(e){
+      if(e.button!==0 || e.target.closest('button')) return;
+      var w=win(); if(w){ w.startDragging(); }
+    });
+    bar.addEventListener('dblclick', function(e){
+      if(e.target.closest('button')) return;
+      var w=win(); if(w){ w.toggleMaximize(); }
     });
     document.body.prepend(bar);
     document.body.style.paddingTop='48px';
@@ -127,38 +138,12 @@ fn wait_for_backend_then_show(app: AppHandle) {
     });
 }
 
-#[tauri::command]
-fn win_min(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("main") {
-        let _ = win.minimize();
-    }
-}
-
-#[tauri::command]
-fn win_max(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("main") {
-        if win.is_maximized().unwrap_or(false) {
-            let _ = win.unmaximize();
-        } else {
-            let _ = win.maximize();
-        }
-    }
-}
-
-#[tauri::command]
-fn win_close(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("main") {
-        let _ = win.close();
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(BackendState(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![win_min, win_max, win_close])
         .setup(|app| {
             // Window is built here (not in tauri.conf.json) so the custom
             // header can run as an initialization_script before load.

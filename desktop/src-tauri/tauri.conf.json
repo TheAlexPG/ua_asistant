@@ -8,19 +8,7 @@
   },
   "app": {
     "withGlobalTauri": true,
-    "windows": [
-      {
-        "label": "main",
-        "title": "VOX",
-        "url": "http://127.0.0.1:8766/",
-        "width": 1280,
-        "height": 860,
-        "minWidth": 920,
-        "minHeight": 600,
-        "decorations": false,
-        "visible": false
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": null
     }

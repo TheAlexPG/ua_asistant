@@ -28,14 +28,19 @@
 - [x] Unit/integration tests: 7 passed (broker, chunker, event bus,
       delegation parse, memory, Main Agent fake loop).
 
-## In progress
+## Done (audio)
 
-- [ ] HolosTTS ONNX adapter (installing).
-- [ ] ASR spike: sherpa-onnx parakeet-uk ONNX exports vs reference.
+- [x] HolosTTS ONNX adapter (stress → IPA → CUDA), warmup 10.9 s,
+      0.14 s/phrase warm, wired into server + ConversationController.
+- [x] ASR spike: sherpa-onnx parakeet-uk int8 — 100% accuracy on
+      Holos-synthesized clips, 0.05 s decode (CPU). Integrated as
+      primary ASR; faster-whisper kept as fallback.
+- [x] End-to-end spoken reply verified in-process (Qwen → Holos →
+      playback), state stays ASSISTANT_SPEAKING until drained.
 
 ## Not yet done
 
-- [ ] Mic end-to-end (needs live mic + ASR model download).
+- [ ] Live mic test (needs user speaking into a real microphone).
 - [ ] Background visual awareness loop wired to the scheduler.
 - [ ] Desktop-use verification (Notepad scenario) against live Glimmer.
 - [ ] Hotkeys / tray / overlay / pywebview shell.

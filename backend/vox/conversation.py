@@ -124,10 +124,13 @@ class ConversationController:
                 if self.player.sr != sr:
                     self.player.sr = sr
                 self.player.play(pcm)
-            # Drain briefly (player thread is fire-and-forget; mark done
-            # when queue is empty — acceptable for first slice).
+            # Wait until the player thread actually drains the queue
+            # (state must stay ASSISTANT_SPEAKING while audio plays).
             import asyncio
-            await asyncio.sleep(0.2)
+            for _ in range(1200):  # up to 60 s
+                if self.player.idle:
+                    break
+                await asyncio.sleep(0.05)
         finally:
             await self.bus.publish(Event(EventType.ASSISTANT_SPEECH_COMPLETED))
             await self._set_state(State.IDLE)

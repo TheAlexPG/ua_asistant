@@ -129,8 +129,13 @@ class App:
         q: queue.Queue[np.ndarray] = queue.Queue()
         sr = self.cfg["audio"]["sample_rate"]
         vad = make_vad(sr, self.cfg["audio"]["vad_silence_ms"])
-        asr = FasterWhisperASR(**{k: self.cfg["audio"]["asr"][k] for k in
-                                  ("model", "device", "compute_type", "language")})
+        asr_cfg = self.cfg["audio"]["asr"]
+        if asr_cfg.get("engine") == "sherpa":
+            from .audio.asr import SherpaParakeetASR
+            asr = SherpaParakeetASR(model_dir=asr_cfg.get("model_dir", "models/parakeet-uk-int8"))
+        else:
+            asr = FasterWhisperASR(**{k: asr_cfg[k] for k in
+                                      ("model", "device", "compute_type", "language")})
         utterance: list[np.ndarray] = []
         utterance_mono: float | None = None
 

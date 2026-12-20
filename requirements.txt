@@ -10,5 +10,9 @@ faster-whisper>=1.0
 onnxruntime>=1.18
 pyautogui>=0.9.54
 pywinauto>=0.6.8
+sherpa-onnx>=2.0.4
+holos-tts-onnx>=0.4
+git+https://github.com/patriotyk/ukrainian-word-stress.git
+git+https://github.com/patriotyk/ipa-uk.git
 pytest>=8.0
 pytest-asyncio>=0.24

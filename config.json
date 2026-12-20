@@ -36,7 +36,8 @@
     "output_device": null,
     "sample_rate": 16000,
     "vad_silence_ms": 700,
-    "asr": {"engine": "faster-whisper", "model": "small", "device": "cuda", "compute_type": "float16", "language": "uk"},
+    "asr": {"engine": "sherpa", "model_dir": "models/parakeet-uk-int8",
+            "fallback": {"engine": "faster-whisper", "model": "small", "device": "cuda", "compute_type": "float16", "language": "uk"}},
     "tts": {"engine": "auto", "voice": "default", "speed": 1.0}
   },
   "safety": {

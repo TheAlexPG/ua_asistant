@@ -12,7 +12,12 @@ Basalt Glimmer already resident (~22 GB GPU used at measurement).
 | Chat via UI backend (text only) | 2.4 s | Qwen3-VL, "Привіт, як справи?" |
 | Visual chat via UI backend | 8.6 s | Real screen frame, 1280 px, includes encode + generation |
 
-Targets (TZ §18): <700 ms to first audible speech (needs TTS),
+| HolosTTS synthesis (warm) | 0.14 s | Second phrase; first phrase 6.9 s includes Stanza pipeline build (now amortized in warmup) |
+| HolosTTS warmup | 10.9 s | Model load + stress frontend |
+| Parakeet-uk ASR (sherpa int8, CPU) | 0.05 s / clip | 100% word accuracy on 2 Holos-synthesized Ukrainian clips |
+| End-to-end spoken reply | 8.8 s total | Text → Qwen → Holos → playback (includes playback drain) |
+
+Targets (TZ §18): <700 ms to first audible speech (needs streaming TTS + streaming LLM),
 <1.5 s visual first answer (currently 8.6 s — optimize: smaller
 preview, prompt-cache reuse, lower max_tokens), interruption stop
 <100 ms (player.stop() is synchronous queue flush; unmeasured live).

@@ -49,6 +49,10 @@ class AudioPlayer:
     def is_playing(self) -> bool:
         return self._playing.is_set()
 
+    @property
+    def idle(self) -> bool:
+        return not self._playing.is_set() and self._q.empty()
+
     def _run(self) -> None:
         import sounddevice as sd
         with sd.OutputStream(samplerate=self.sr, channels=1, dtype="float32",

@@ -1,304 +1,1290 @@
-<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VOX</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201024%201024'%3E%3Cdefs%3E%3CradialGradient%20id='b'%20gradientUnits='userSpaceOnUse'%20cx='424'%20cy='318'%20r='654'%3E%3Cstop%20stop-color='%231E56B0'/%3E%3Cstop%20offset='1'%20stop-color='%230A1A3E'/%3E%3C/radialGradient%3E%3ClinearGradient%20id='v'%20x2='0'%20y2='1'%3E%3Cstop%20stop-color='%23FFE9A0'/%3E%3Cstop%20offset='.56'%20stop-color='%23D4AF37'/%3E%3Cstop%20offset='1'%20stop-color='%23F5D97E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx='512'%20cy='512'%20r='480'%20fill='url(%23b)'%20stroke='%23D4AF37'%20stroke-width='32'/%3E%3Cpath%20fill='url(%23v)'%20d='M184%20256%20450%20256%20450%20294%20392%20310%20528%20634%20660%20310%20600%20294%20600%20256%20840%20256%20840%20294%20780%20316%20550%20824%20474%20824%20244%20316%20184%20294Z'/%3E%3C/svg%3E">
+<title>VOX • Голосовий асистент</title>
 <style>
-  /* Lord Vishnu theme: deep sapphire ink, sacred gold accents only.
-     Text stays ivory/muted for contrast; gold never carries paragraphs. */
-  :root{
-    --ink:#050914; --sapphire:#0A1A3E; --vishnu:#1E56B0; --peacock:#1593A6; --teal:#2EC4B6;
-    --gold:#D4AF37; --gold-hi:#F5D97E; --gold-deep:#8A6414;
-    --ivory:#F3EEDD; --muted:#A9B4D0; --danger:#A63A4A;
-    --panel:rgba(10,26,62,.55); --line:rgba(212,175,55,.28);
+:root {
+  --ink: #050914;
+  --paper: #f6f2e9;
+  --soft: #b2bfd6;
+  --gold: #f5d97e;
+  --line: rgb(212 175 55 / 30%);
+  --rule: rgb(161 191 239 / 14%);
+  --mint: #70e2c8;
+  --rose: #ffacaf;
+  --serif: Cinzel, Marcellus, Georgia, "Times New Roman", serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --gutter: clamp(18px, 2.35vw, 44px);
+}
+html, body { height: 100%; margin: 0; box-sizing: border-box; background: var(--ink) }
+body { overflow: hidden; font: 14px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: var(--paper) }
+/* Tauri owns the title bar and body padding. Keep the entire app in the remaining content box. */
+#app, #app *, #app *::before, #app *::after { box-sizing: border-box }
+#app {
+  height: 100%; overflow: hidden; position: relative; isolation: isolate; display: grid; grid-template-rows: minmax(0,1fr) auto;
+  background: radial-gradient(ellipse at 36% 38%, #0b2452 0%, #08162e 32%, transparent 65%), var(--ink);
+  --gap: clamp(12px, 1.9vh, 20px);
+  --pad: clamp(16px, 1.55vw, 24px);
+  scrollbar-color: #425474 transparent; scrollbar-width: thin;
+}
+#app [hidden] { display: none !important }
+#app :where(h1,h2,p,dl,dd) { margin: 0 }
+#app :where(button,input) { font: inherit; color: inherit }
+#app button {
+  cursor: pointer; border: 1px solid transparent; padding: 0; background: none; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap;
+  transition: background .18s, border-color .18s, box-shadow .18s, transform .18s;
+}
+#app button:hover:enabled { background-color: #b6ccff12; border-color: #eed17c80 }
+#app button:active:enabled { transform: scale(.98) }
+#app button:disabled { cursor: default }
+#app button[aria-busy="true"] { cursor: progress }
+#app :focus-visible { outline: 2px solid #ffe8a3; outline-offset: 3px }
+#app ::selection { background: #265bb2; color: white }
+#app .icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
+#app .error { color: var(--rose); overflow-wrap: anywhere }
+#app .quiet { color: var(--soft); font-size: 13px }
+#app .glass {
+  border: 1px solid var(--line); border-radius: 18px;
+  background: linear-gradient(125deg, #112140d9, #09142aec 75%);
+  box-shadow: inset 0 1px #ffffff05, 0 12px 34px #01050f38;
+}
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none }
+#app::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 42% 40%, transparent 38%, #01040e65 100%);
+}
+#workspace {
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(316px, 28vw, 426px); min-height: 0;
+  padding: clamp(16px, 2.8vh, 32px) var(--gutter); gap: var(--gutter);
+}
+#stage { min-height: 0; min-width: 0; display: flex; flex-direction: column; position: relative; align-items: center }
+.brand, .tools { position: absolute; z-index: 2; display: flex; align-items: center; top: 0; gap: 12px }
+.brand { left: 0; letter-spacing: .24em; font: 600 25px var(--serif); height: 40px }
+.brand svg { width: 42px; height: 36px; color: var(--gold) }
+#vox-titlebar ~ #app .brand { display: none }
+.tools { right: 0 }
+#app .subtle { padding: 9px 14px; color: #dde6f7; font-size: 13px; background: #0b1730ad; border: 1px solid #b5c9f538; border-radius: 12px }
+#app .subtle .icon { width: 17px; height: 17px }
+#app #openSide, #app #closeSide { display: none }
+#art { flex: 1 1 0; position: relative; width: 100%; min-height: 150px; pointer-events: none }
+#orb { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); max-width: none }
+#state {
+  display: flex; align-items: center; justify-content: center; gap: 18px; text-align: center;
+  font: 400 clamp(25px, 2.45vw, 40px)/1.2 var(--serif); text-shadow: 0 2px 14px #030815;
+}
+#state::before, #state::after {
+  content: ""; width: clamp(28px, 5vw, 76px); height: 10px;
+  background: linear-gradient(90deg, transparent, #d4af37) left center / calc(100% - 8px) 1px no-repeat,
+              linear-gradient(#f5d97e,#c49e45) right center / 8px 8px no-repeat;
+  clip-path: polygon(0 42%,calc(100% - 8px) 42%,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,calc(100% - 8px) 58%,0 58%);
+}
+#state::after { transform: rotate(180deg) }
+#deck { position: relative; width: min(100%, 780px); padding-inline: min(2vw, 30px); display: grid; gap: clamp(14px, 2.4vh, 26px); min-width: 0 }
+#dialogue { display: grid; gap: 10px; min-width: 0 }
+#hint { text-align: center; color: var(--soft); font-size: 15px; padding-bottom: 6px }
+#transcript {
+  min-width: 0; max-height: clamp(96px, 20vh, 250px); overflow: auto; padding: 6px 10px;
+  display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; overflow-anchor: none;
+}
+#transcript:empty, #transcript:not(:empty) + #hint { display: none }
+.message {
+  max-width: 90%; flex: none; align-self: flex-start; border: 1px solid var(--rule); border-radius: 15px 15px 15px 4px;
+  background: #0c1a34ed; padding: 10px 15px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.message.user { align-self: flex-end; background: #143565e6; border-radius: 15px 15px 4px 15px; border-color: #5986c769 }
+.message small { display: block; font-size: 11px; font-weight: 600; margin-bottom: 3px; color: #b9cbe6; letter-spacing: .03em }
+.message p, .task p { white-space: pre-wrap }
+.pending { color: var(--soft) }
+.pending::before, [aria-busy="true"].spin::before {
+  content: ""; width: 13px; height: 13px; margin-right: 8px; display: inline-block; vertical-align: -2px;
+  border: 2px solid #ffffff36; border-top-color: currentColor; border-radius: 50%; animation: rotate .9s linear infinite;
+}
+@keyframes rotate { to { transform: rotate(1turn) } }
+#notice { font-size: 13px; text-align: center; max-height: 3em; overflow: auto; overflow-wrap: anywhere }
+#notice:empty { display: none }
+#controls { display: flex; justify-content: center; gap: 12px }
+#controls button {
+  border: 1px solid #b2c6ed40; background: linear-gradient(#132849e6,#0b1931ed); border-radius: 14px;
+  min-height: 50px; padding: 0 clamp(14px,1.55vw,24px); font-weight: 500; box-shadow: 0 4px 14px #0309163d;
+}
+#controls button[aria-pressed="true"] { border-color: #d4af37a6; background: linear-gradient(#282835,#171d30) }
+#controls button[aria-pressed="true"] .icon { color: var(--gold) }
+.switch { width: 32px; height: 18px; padding: 3px; border-radius: 18px; background: #485775; margin-left: 7px }
+.switch::before { display: block; content: ""; width: 12px; height: 12px; border-radius: 50%; background: #e0e8f6; transition: transform .2s }
+[aria-pressed="true"] .switch { background: var(--gold) }
+[aria-pressed="true"] .switch::before { transform: translateX(14px); background: #14213b }
+[aria-busy="true"] .switch { opacity: .55 }
+#stop .icon { color: var(--rose); fill: currentColor; stroke: none; width: 16px; height: 16px }
+#app #composer {
+  display: flex; align-items: center; gap: 14px; padding: 10px 11px 10px 21px; min-width: 0;
+  background: linear-gradient(112deg, #10213fed, #0b1831f5); border-color: #d8b96482; border-radius: 20px;
+  box-shadow: inset 0 1px #fff1, 0 8px 32px #02071680;
+}
+#composer > .icon { color: #a9bcd9; width: 22px; height: 22px }
+#app #composer:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px #d4af371a }
+#app #input { min-width: 0; flex: 1; background: none; padding: 9px 0; border: 0; outline: none; font-size: 16px }
+#input::placeholder { color: #afbdd5 }
+#app #send {
+  width: 46px; height: 46px; color: #101b32; border-radius: 14px; background: linear-gradient(140deg,#ffe8a6,#d9ae46);
+  box-shadow: inset 0 1px #fff9,0 0 18px #e9b6411c;
+}
+#app #send:hover:enabled { box-shadow: 0 0 20px #f5d97e54 }
+#send .icon { width: 23px; height: 23px; stroke-width: 2 }
+#app #send[aria-busy="true"]::before { margin: 0; border-color: #1725454a; border-top-color: currentColor; width: 20px; height: 20px }
+#send[aria-busy="true"] .icon { display: none }
+
+/* Diagnostics */
+#shade { display: none }
+#side { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; overflow: auto; scrollbar-width: thin }
+#side section { padding: var(--pad); flex: none; min-width: 0 }
+#app h2 { font: 400 21px/1.25 var(--serif); display: flex; align-items: center; gap: 10px }
+#app h2 .icon { color: var(--gold); width: 21px; height: 21px }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 16px }
+#screen {
+  width: 100%; aspect-ratio: 16/8.6; max-height: 23vh; position: relative; display: grid; place-items: center;
+  overflow: hidden; border: 1px solid #829ed14a; border-radius: 12px;
+  background: linear-gradient(#90adff08 1px,transparent 1px) center / 23px 23px,
+              linear-gradient(90deg,#90adff08 1px,transparent 1px) center / 23px 23px,
+              radial-gradient(ellipse,#102140,#060f20);
+}
+#placeholder { display: grid; justify-items: center; text-align: center; color: var(--soft); font-size: 13px; gap: 10px; padding: 6px }
+#placeholder .icon { width: 34px; height: 34px; stroke-width: 1.3; color: #96aed1 }
+#preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #020611 }
+#live { display: flex; align-items: center; gap: 7px; font: 700 11px var(--mono); letter-spacing: .09em; color: var(--mint) }
+#live::before, .dot { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #8091af; flex: none }
+#live::before, .dot.on { background: var(--mint); box-shadow: 0 0 9px #53ead08c }
+.dot.bad { background: #fa8e94; box-shadow: 0 0 8px #fa8e9455 }
+#app .stats { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 10px; font-size: 13px; color: var(--soft); margin-top: 16px }
+.stats dd { text-align: right; color: var(--paper); font-family: var(--mono); white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+#app #jobs { flex: 1 0 auto; display: flex; flex-direction: column }
+#app #newTask { border: 1px solid #eac05480; background: #d4af3712; padding: 7px 11px; font-weight: 500; font-size: 13px; gap: 5px }
+#app #newTask:hover:enabled { background: #d4af3726 }
+#newTask .icon { color: var(--gold); width: 16px; height: 16px; stroke-width: 2 }
+#tasks { display: grid; align-content: start; gap: 10px; max-height: max(105px, 21vh); overflow: auto }
+#tasks:empty { display: none }
+#noTasks { flex: 1; display: grid; align-content: center; justify-items: center; gap: 8px; min-height: 64px; padding-bottom: 5px; text-align: center }
+#noTasks .icon { width: 32px; height: 32px; color: #93a9cc; stroke-width: 1.35 }
+#tasks:not(:empty) + #noTasks { display: none }
+.task { overflow-wrap: anywhere; font-size: 13px; border-top: 1px solid var(--rule); padding-top: 9px }
+.task b { font-weight: 600 }
+.task small { display: block; margin: 4px 0; font: 12px var(--mono); color: #aeccff }
+.task p { color: var(--soft) }
+.task[data-state="completed"] small { color: var(--mint) }
+.task[data-state="failed"] small { color: var(--rose) }
+#profile { color: var(--soft); font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#app table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: right; table-layout: fixed }
+#app th { color: var(--soft); font-size: 12px; font-weight: 500; padding: 0 0 9px }
+#app td { padding: 10px 0 0; border-top: 1px solid var(--rule); font-family: var(--mono); overflow-wrap: anywhere }
+#app :is(th,td):first-child { width: 48%; text-align: left; font-family: inherit }
+#app td[colspan] { text-align: center; color: var(--soft); padding-top: 13px }
+#app footer, .service, .services, .ports, #eventStatus { display: flex; align-items: center }
+#app footer { gap: 20px; padding: 10px var(--gutter); background: #050b19dc; border-top: 1px solid #bfa25e42; color: var(--soft); font-size: 12px }
+.services, .ports { gap: clamp(12px, 1.5vw, 28px) }
+.service, #eventStatus { gap: 7px; white-space: nowrap }
+.service { color: #ced8ea }
+.ports, #frame { font: 12px var(--mono) }
+#frame { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#eventStatus:empty { display: none }
+#eventStatus { font-size: 12px; color: var(--rose) }
+#app #quit { padding: 6px 10px; color: #efc1c5; border-color: #f6a3ae38; gap: 7px }
+#app #quit .icon { width: 16px; height: 16px }
+#app #quit:hover { background: #bf57701c; border-color: #dd738a99 }
+#app dialog { width: min(620px, 92%); max-height: 78vh; padding: 22px; color: var(--paper); background: #0b162d }
+#app dialog[open] { display: flex; flex-direction: column }
+#app dialog::backdrop, #shade { background: #010511ba; backdrop-filter: blur(6px) }
+#history { overflow: auto; min-height: 90px; display: flex; flex-direction: column; gap: 10px; padding: 6px }
+#history > .quiet { margin: auto; text-align: center }
+#app .square { width: 36px; height: 36px; border: 1px solid #b5c9f538 }
+#app #refresh { margin-left: auto; margin-right: 6px }
+#ended { margin: auto; padding: 26px; text-align: center }
+#app #ended p { margin-top: 10px }
+@media (min-height: 975px) and (min-width: 901px) {
+  #workspace { padding-block: 4vh }
+  #side section { padding: 25px }
+  #app .stats { gap: 12px; margin-top: 20px }
+  #stage { padding-bottom: 2vh }
+}
+@media (max-height: 810px) {
+  #app { --pad: 15px; --gap: 12px }
+  #workspace { padding-block: 16px }
+  .heading { margin-bottom: 11px }
+  #app .stats { margin-top: 12px; gap: 5px 8px }
+  #screen { max-height: 19vh }
+  #deck { gap: 14px }
+  #controls button { min-height: 44px }
+  #app #composer { padding-block: 8px }
+  #app #send { width: 42px; height: 42px }
+  #app footer { padding-block: 7px }
+}
+@media (max-height: 700px) {
+  #app { --pad: 13px }
+  #app .stats { font-size: 12px; gap: 3px 6px }
+  #screen { max-height: 16vh }
+  #app #noTasks { display: flex; align-items: center; justify-content: center; min-height: 35px }
+  #noTasks .icon { width: 24px; height: 24px }
+  #dialogue { gap: 5px }
+  #hint { padding: 0 }
+  #deck { gap: 10px }
+  #transcript { max-height: 104px }
+  #state { font-size: 24px }
+  #art { min-height: 108px }
+}
+@media (max-width: 1120px) {
+  #app { --gutter: 18px }
+  #app footer { gap: 14px }
+  .services,.ports { gap: 13px }
+  #deck { padding-inline: 0 }
+  #controls { gap: 9px }
+}
+@media (max-width: 900px) {
+  #workspace { grid-template-columns: minmax(0,1fr) }
+  #app #openSide, #app #closeSide { display: inline-flex }
+  #side, #shade { position: absolute; display: none; inset: 0; z-index: 4 }
+  #app.drawer #shade { display: block }
+  #app.drawer #side {
+    left: auto; width: min(395px, 94vw); padding: 15px; display: flex; z-index: 5;
+    background: #060e20; box-shadow: -8px 0 36px #0006;
   }
-  *{box-sizing:border-box} html,body{height:100%}
-  ::-webkit-scrollbar{width:8px} ::-webkit-scrollbar-thumb{background:rgba(212,175,55,.35);border-radius:99px} ::-webkit-scrollbar-track{background:transparent}
-  body{margin:0;background:var(--ink);color:var(--ivory);overflow:hidden;display:flex;flex-direction:column;
-       font-family:Manrope,"Segoe UI Variable","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-  .serif{font-family:Cinzel,Marcellus,Georgia,serif}
-  /* cosmic nebula + vignette */
-  .aurora{position:fixed;inset:0;z-index:-3;background:
-    radial-gradient(900px 520px at 50% -12%,rgba(30,86,176,.42),transparent 62%),
-    radial-gradient(760px 480px at 88% 112%,rgba(21,147,166,.16),transparent 60%),
-    radial-gradient(520px 380px at 6% 90%,rgba(212,175,55,.08),transparent 60%),var(--ink)}
-  .aurora::before{content:"";position:absolute;width:52vw;height:52vw;left:-14vw;top:-24vw;border-radius:50%;
-    background:radial-gradient(circle,rgba(30,86,176,.30),transparent 65%);filter:blur(70px);animation:drift 24s ease-in-out infinite alternate}
-  .aurora::after{content:"";position:absolute;width:44vw;height:44vw;right:-10vw;bottom:-20vw;border-radius:50%;
-    background:radial-gradient(circle,rgba(46,196,182,.14),transparent 65%);filter:blur(70px);animation:drift 30s ease-in-out infinite alternate-reverse}
-  @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(5vw,4vh) scale(1.1)}}
-  /* lotus mandala, faint, slow turn */
-  .mandala{position:fixed;inset:50% auto auto 50%;width:110vmin;height:110vmin;transform:translate(-50%,-50%);
-    z-index:-2;opacity:.055;pointer-events:none;animation:spin 120s linear infinite}
-  @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
-  .stars{position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:
-    radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 32% 8%,#fff,transparent),
-    radial-gradient(1.5px 1.5px at 58% 16%,#ffe9a8,transparent),radial-gradient(1px 1px at 74% 30%,#fff,transparent),
-    radial-gradient(1.5px 1.5px at 88% 12%,#fff,transparent),radial-gradient(1px 1px at 22% 64%,#fff,transparent),
-    radial-gradient(1px 1px at 46% 88%,#ffe9a8,transparent),radial-gradient(1.5px 1.5px at 68% 78%,#fff,transparent),
-    radial-gradient(1px 1px at 92% 56%,#fff,transparent)}
-  .vignette{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 90% 80% at 50% 42%,transparent 55%,rgba(0,0,0,.55) 100%)}
-
-  header{display:flex;align-items:center;gap:16px;padding:12px 20px;position:relative;z-index:5;
-    background:rgba(5,9,20,.62);backdrop-filter:blur(18px) saturate(140%);border-bottom:1px solid var(--line)}
-  header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
-    background:linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold-hi) 50%,var(--gold) 70%,transparent);opacity:.8}
-  .logo{font-family:Cinzel,Marcellus,Georgia,serif;font-weight:700;letter-spacing:.34em;font-size:20px;text-transform:uppercase;
-    background:linear-gradient(120deg,var(--gold-hi),var(--gold) 55%,#9c7c22);-webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 0 16px rgba(212,175,55,.4))}
-  .status{font-size:12px;color:var(--muted);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-  .status span{display:flex;align-items:center;gap:6px}
-  .dot{width:8px;height:8px;border-radius:50%;background:#475569}
-  .dot.ok{background:var(--teal);box-shadow:0 0 10px var(--teal)} .dot.warn{background:#fbbf24;box-shadow:0 0 10px #fbbf24} .dot.err{background:#fb7185;box-shadow:0 0 10px #fb7185}
-  .pill{font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
-  .pill b{color:var(--ivory)}
-
-  main{flex:1;display:grid;grid-template-columns:1fr 384px;min-height:0}
-  #stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:22px;min-width:0}
-  .orb-wrap{position:relative;width:320px;height:320px;display:grid;place-items:center}
-  #orb{width:320px;height:320px;filter:drop-shadow(0 0 60px rgba(212,175,55,.35)) drop-shadow(0 0 120px rgba(30,86,176,.55))}
-  #stateLabel{font-family:Cinzel,Marcellus,Georgia,serif;font-size:13px;letter-spacing:.32em;text-transform:uppercase;font-weight:700;
-    padding:8px 20px;border-radius:99px;border:1px solid var(--line);color:var(--gold-hi);background:rgba(212,175,55,.07);
-    box-shadow:0 0 26px rgba(212,175,55,.16),inset 0 0 18px rgba(212,175,55,.06);text-shadow:0 0 14px rgba(212,175,55,.7)}
-  #transcript{width:min(760px,92%);height:168px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;
-    background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;
-    backdrop-filter:blur(18px) saturate(140%);box-shadow:0 18px 50px rgba(0,0,0,.5);animation:fadeUp .24s ease}
-  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .msg{max-width:82%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.5;animation:fadeUp .22s ease}
-  .msg .t{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px;letter-spacing:.08em;text-transform:uppercase}
-  .msg.user{align-self:flex-end;background:linear-gradient(135deg,#1E56B0,#0A1A3E);color:var(--ivory);border:1px solid rgba(212,175,55,.45);border-bottom-right-radius:5px;box-shadow:0 8px 24px rgba(30,86,176,.45)}
-  .msg.vox{align-self:flex-start;background:rgba(243,238,221,.05);border:1px solid var(--line);border-left:2px solid var(--gold);border-bottom-left-radius:5px}
-  .row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;align-items:center}
-  button{border:1px solid var(--line);background:rgba(10,26,62,.5);color:var(--ivory);border-radius:99px;
-    padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;backdrop-filter:blur(10px);transition:.18s}
-  button:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 8px 22px rgba(212,175,55,.18)}
-  button:active{transform:scale(.96)}
-  button.on{border-color:var(--gold-hi);background:rgba(212,175,55,.14);color:var(--gold-hi);box-shadow:0 0 20px rgba(212,175,55,.3)}
-  button.gold{background:linear-gradient(160deg,var(--gold-hi),var(--gold) 55%,var(--gold-deep));color:#1a1206;border-color:transparent;
-    box-shadow:0 8px 28px rgba(212,175,55,.4)}
-  button.gold:hover{box-shadow:0 10px 34px rgba(212,175,55,.55)}
-  button.gold.on{background:linear-gradient(160deg,var(--gold-hi),var(--gold));box-shadow:0 0 0 4px rgba(212,175,55,.25),0 0 30px rgba(212,175,55,.6)}
-  button.danger{color:#e8a0ab;border-color:rgba(166,58,74,.5);background:rgba(166,58,74,.14)}
-  button.danger:hover{border-color:var(--danger);box-shadow:0 8px 22px rgba(166,58,74,.25)}
-  .composer{width:min(760px,92%);display:flex;gap:9px}
-  input[type=text]{flex:1;min-width:200px;background:rgba(10,26,62,.5);color:var(--ivory);border:1px solid var(--line);
-    border-radius:99px;padding:12px 18px;font-size:14px;outline:none;transition:.18s}
-  input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.16),0 0 22px rgba(212,175,55,.12)}
-
-  #side{border-left:1px solid var(--line);background:rgba(5,9,20,.55);backdrop-filter:blur(18px) saturate(140%);padding:18px 16px;overflow-y:auto}
-  #side h3{margin:20px 0 9px;font-family:Cinzel,Marcellus,Georgia,serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px}
-  #side h3::after{content:"";flex:1;height:1px;background:var(--line)}
-  #side h3:first-child{margin-top:0}
-  .preview-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.55)}
-  #preview{display:block;width:100%;background:#000;aspect-ratio:16/9;object-fit:cover}
-  .live{position:absolute;top:9px;left:9px;font-size:10px;font-weight:800;letter-spacing:.14em;padding:4px 9px;border-radius:99px;
-    background:rgba(0,0,0,.55);border:1px solid rgba(251,113,133,.5);color:#fb7185;display:none;align-items:center;gap:6px}
-  .live i{width:7px;height:7px;border-radius:50%;background:#fb7185;animation:blink 1.2s infinite}
-  @keyframes blink{50%{opacity:.25}}
-  .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 2px;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.04)}
-  .kv b{color:var(--ivory);font-weight:600;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px}
-  #tasks{font-size:13px} #tasks .task{padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--gold);
-    border-radius:12px;margin-bottom:8px;background:var(--panel)}
-  .task .st{font-size:11px;color:var(--gold-hi);margin-top:3px}
-  #history{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:7px}
-  #history b{color:var(--ivory)}
-  footer{padding:9px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;gap:18px;background:rgba(5,9,20,.62);backdrop-filter:blur(18px)}
-  #camWarn{color:#fbbf24}
-  @media (max-width:900px){ main{grid-template-columns:1fr} #side{display:none} }
+  #closeSide { align-self: flex-end; flex: none }
+  #app footer { flex-wrap: wrap; gap: 6px 16px; justify-content: space-between }
+  .ports { order: 3 }
+  #frame { order: 4; margin-left: 0 }
+  #quit { margin-left: auto }
+  #art { margin-top: 34px }
+}
+@media (max-width: 550px) {
+  #app { --gutter: 12px }
+  #app .brand { font-size: 19px; gap: 5px }
+  .brand svg { width: 32px }
+  .tools { gap: 6px }
+  #app .subtle { padding: 8px 10px }
+  #controls { gap: 6px }
+  #controls button { font-size: 13px; padding: 0 10px; min-height: 43px; gap: 5px }
+  #controls .switch { margin-left: 2px; width: 26px; height: 16px; padding: 2px }
+  [aria-pressed="true"] .switch::before { transform: translateX(10px) }
+  #controls .icon { width: 17px; height: 17px }
+  #app #composer { gap: 9px; padding: 8px 9px 8px 14px }
+  #app #input { font-size: 14px }
+  #app #composer > .icon { display: none }
+  #hint { font-size: 14px }
+  #state { font-size: 23px; gap: 10px }
+  #app footer, .ports, #frame { font-size: 11px }
+  #app footer { gap: 8px }
+  .services, .ports { gap: 9px }
+  .service { gap: 4px }
+  #app #quit { padding: 6px }
+}
+@media (max-width: 360px) {
+  #controls button { padding-inline: 7px }
+  #app #controls button[aria-pressed] .icon, #app #quit span { display: none }
+  .brand svg { display: none }
+}
+@media (max-height: 650px) {
+  #app { --gap: 9px; --pad: 11px }
+  #app .heading { margin-bottom: 8px }
+  #app .stats { margin-top: 8px }
+  #app #noTasks { min-height: 28px; padding-bottom: 0 }
+  #app td[colspan] { padding-top: 7px }
+  #app th { padding-bottom: 6px }
+  #app #placeholder { gap: 5px }
+  #app #placeholder .icon { width: 26px; height: 26px }
+  #app #newTask { padding-block: 5px }
+}
+@media (max-height: 565px), (max-width: 900px) and (max-height: 640px) {
+  #workspace { overflow: auto; overflow-x: hidden }
+  #stage { min-height: 448px }
+  #side { min-height: 410px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app *, #app *::before, #app *::after { animation: none !important; transition: none !important }
+}
 </style>
 </head>
 <body>
-<div class="aurora"></div>
-<svg class="mandala" viewBox="0 0 200 200" aria-hidden="true">
-  <g fill="none" stroke="#D4AF37" stroke-width="1">
-    <circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="46"/><circle cx="100" cy="100" r="14"/>
-    <g id="petals"></g>
-  </g>
-</svg>
-<div class="stars"></div><div class="vignette"></div>
-<header>
-  <div class="logo">VOX</div>
-  <div class="status">
-    <span><i class="dot" id="dotBasalt"></i> Basalt</span>
-    <span><i class="dot" id="dotVoice"></i> Qwen3-VL</span>
-    <span><i class="dot" id="dotMic"></i> Мікрофон</span>
-    <span><i class="dot" id="dotVision"></i> Зір</span>
-    <span id="activeApp"></span>
-  </div>
-  <span style="flex:1"></span>
-  <span class="pill">профіль: <b id="profile">—</b></span>
-  <button id="btnQuit" class="danger" title="Зупинити весь VOX (бекенд + Qwen)">Вийти</button>
-</header>
+<div id="app">
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l3 2"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12S5.6 5 12 5s10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 3l18 18M9.6 5.3A11 11 0 0 1 12 5c6.4 0 10 7 10 7a19 19 0 0 1-3.1 4M6 6.9A19 19 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5-1.4M9.8 9.8a3.1 3.1 0 0 0 4.4 4.4"/></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M12 18v3m-4 0h8"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="m2.5 6 1.6 1.6L7 4.5M11 6h10M2.5 12l1.6 1.6L7 10.5M11 12h10M2.5 18l1.6 1.6L7 16.5M11 18h10"/></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M2.5 13 6 5h12l3.5 8v5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2zM3 13h5l1.7 3h4.6l1.7-3h5"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M6.5 5.4a9 9 0 1 0 11 0"/></symbol>
+    </defs>
+  </svg>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <main id="workspace">
+    <section id="stage" aria-label="Розмова з VOX">
+      <div class="brand">
+        <svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true">
+          <path d="M24 34C13 25 15 13 24 3c9 10 11 22 0 31ZM24 34C11 32 6 22 7 10c5 1 8 3 11 7m6 17c13-2 18-12 17-24-5 1-8 3-11 7M8 21l-7-1c5 12 13 15 23 14 10 1 18-2 23-14l-7 1"/>
+          <path d="m24 13-2 7 2 7 2-7Z" fill="currentColor" stroke="none"/>
+        </svg>VOX
+      </div>
+      <div class="tools">
+        <button class="subtle" id="openHistory" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Історія</button>
+        <button class="square" id="openSide" aria-controls="side" aria-expanded="false" aria-label="Екран, завдання та метрики"><svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg></button>
+      </div>
+      <div id="art"><canvas id="orb" aria-hidden="true"></canvas></div>
+      <div id="deck">
+        <div id="dialogue">
+          <h1 id="state" role="status">Підключення…</h1>
+          <div id="transcript" role="log" aria-label="Поточна розмова" tabindex="0" aria-relevant="additions text"></div>
+          <p id="hint">Перевіряю зв’язок із VOX…</p>
+          <p id="notice" role="status"></p>
+        </div>
+        <div id="controls">
+          <button id="mic" aria-pressed="false" aria-keyshortcuts="Control+Shift+M" title="Мікрофон (Ctrl+Shift+M)" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Мікрофон<span class="switch" aria-hidden="true"></span>
+          </button>
+          <button id="vision" aria-pressed="false" aria-keyshortcuts="Control+Shift+V" title="Зір (Ctrl+Shift+V)" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>Зір<span class="switch" aria-hidden="true"></span>
+          </button>
+          <button id="stop" title="Зупинити озвучення">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.6"/></svg>Стоп
+          </button>
+        </div>
+        <form id="composer" class="glass" aria-label="Повідомлення">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM7 9h10M7 13h6"/></svg>
+          <input type="text" id="input" aria-label="Повідомлення для VOX" placeholder="Напишіть повідомлення…" autocomplete="off" enterkeyhint="send">
+          <button type="submit" id="send" class="spin" title="Надіслати (Enter)" aria-label="Надіслати">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
 
-<main>
-  <section id="stage">
-    <div class="orb-wrap"><canvas id="orb" width="440" height="440"></canvas></div>
-    <div id="stateLabel">IDLE</div>
-    <div id="transcript"></div>
-    <div class="row">
-      <button id="btnMic" class="gold">🎙 Мікрофон</button>
-      <button id="btnVision">👁 Зір</button>
-      <button id="btnStop" class="danger">■ Стоп</button>
-      <button id="btnTask">✦ Завдання…</button>
+    <div id="shade" aria-hidden="true"></div>
+    <aside id="side" aria-label="Панель асистента">
+      <button id="closeSide" class="square" aria-label="Закрити панель"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <section class="glass">
+        <div class="heading">
+          <h2><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg>Екран</h2>
+          <span id="live" hidden>LIVE</span>
+        </div>
+        <div id="screen">
+          <div id="placeholder">
+            <svg class="icon" aria-hidden="true"><use href="#i-off"/></svg>
+            <span id="previewText" role="status">Перевірка зору…</span>
+          </div>
+          <img id="preview" alt="Останній знімок екрана" hidden>
+        </div>
+        <dl class="stats">
+          <dt>Частота кадрів</dt><dd id="fps">—</dd>
+          <dt>Вік кадру</dt><dd id="age">—</dd>
+          <dt>Кадрів у буфері</dt><dd id="frames">—</dd>
+          <dt>Активний застосунок</dt><dd id="activeApp">—</dd>
+        </dl>
+      </section>
+      <section id="jobs" class="glass">
+        <div class="heading">
+          <h2><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Завдання</h2>
+          <button id="newTask" title="Завдання для Main Agent (Glimmer)" class="spin" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Створити
+          </button>
+        </div>
+        <div id="tasks" aria-live="polite" tabindex="0"></div>
+        <div id="noTasks" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg><span id="taskEmpty">Очікування подій…</span></div>
+        <div id="taskError" class="error" role="alert"></div>
+      </section>
+      <section class="glass">
+        <div class="heading">
+          <h2><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg>Метрики</h2>
+          <span id="profile" title="Профіль">—</span>
+        </div>
+        <table aria-label="Затримки у мілісекундах">
+          <thead><tr><th scope="col">Затримка, мс</th><th scope="col">P50</th><th scope="col">P95</th></tr></thead>
+          <tbody id="metrics"><tr><td colspan="3">Завантаження…</td></tr></tbody>
+        </table>
+      </section>
+    </aside>
+  </main>
+  <footer>
+    <div class="services" aria-label="Стан сервісів">
+      <span class="service"><i class="dot" id="basaltDot" role="img" aria-label="Перевірка"></i>Basalt</span>
+      <span class="service"><i class="dot" id="qwenDot" role="img" aria-label="Перевірка"></i>Qwen</span>
+      <span class="service"><i class="dot" id="micDot" role="img" aria-label="Перевірка"></i>Мікрофон</span>
+      <span class="service"><i class="dot" id="visionDot" role="img" aria-label="Перевірка"></i>Зір</span>
     </div>
-    <div class="composer">
-      <input type="text" id="chatInput" placeholder="Напиши або скажи… (Enter)">
-      <button id="btnSend" class="gold">Надіслати →</button>
+    <span id="eventStatus" role="status">Підключення…</span>
+    <span id="frame">Кадр —</span>
+    <div class="ports"><span>UI :8766</span><span>Basalt :8080</span><span>Qwen :8091</span></div>
+    <button id="quit" aria-label="Вийти з VOX" title="Завершити роботу VOX"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg><span>Вийти</span></button>
+  </footer>
+  <dialog id="archive" class="glass" aria-labelledby="archiveTitle">
+    <div class="heading">
+      <h2 id="archiveTitle"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Історія розмови</h2>
+      <button id="refresh" class="square" aria-label="Оновити історію" title="Оновити історію"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-1 7M21 4v6h-6"/></svg></button>
+      <button id="closeHistory" class="square" aria-label="Закрити історію" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-  </section>
-
-  <aside id="side">
-    <h3>Екран зараз</h3>
-    <div class="preview-wrap">
-      <img id="preview" alt="live preview">
-      <span class="live" id="liveBadge"><i></i>LIVE</span>
-    </div>
-    <div class="kv"><span>FPS захоплення</span><b id="vFps">—</b></div>
-    <div class="kv"><span>Вік кадру</span><b id="vAge">—</b></div>
-    <div class="kv"><span>Кадрів у буфері</span><b id="vFrames">—</b></div>
-    <div class="kv"><span>Активний застосунок</span><b id="vApp">—</b></div>
-    <h3>Фонові завдання</h3>
-    <div id="tasks"><div style="color:var(--muted)">Немає активних завдань</div></div>
-    <h3>Метрики (P50 / P95)</h3>
-    <div id="metrics"></div>
-    <h3>Історія розмови</h3>
-    <div id="history"></div>
-    <button id="btnHistory" style="margin-top:10px">Оновити історію</button>
-  </aside>
-</main>
-
-<footer>
-  <span id="camWarn">⚠ захоплення екрана вимкнено</span>
-  <span id="lastFrame">останній кадр: —</span>
-  <span style="flex:1"></span>
-  <span>локально · Basalt :8080 · Qwen :8091</span>
-</footer>
-
+    <div id="history" tabindex="0" aria-live="polite"></div>
+  </dialog>
+  <div id="ended" role="status" hidden><h2>VOX завершує роботу</h2><p>Вікно можна закрити.</p></div>
+</div>
 <script>
-document.getElementById('petals').innerHTML = Array.from({length:12},(_,i) =>
-  `<ellipse cx="100" cy="28" rx="11" ry="30" transform="rotate(${i*30} 100 100)"/>`).join('');
+'use strict';
 const $ = id => document.getElementById(id);
-const esc = s => s.replace(/</g,'&lt;');
-const log = (who, text) => {
-  const d = document.createElement('div');
-  d.className = 'msg ' + (who==='user' ? 'user' : 'vox');
-  d.innerHTML = `<span class="t">${new Date().toLocaleTimeString('uk-UA')} · ${who==='user'?'Ти':'Vox'}</span>${esc(text)}`;
-  $('transcript').append(d); $('transcript').scrollTop = 1e9;
+const set = (id, text) => {
+  const el = $(id);
+  const value = String(text ?? '—');
+  if (el.textContent !== value) el.textContent = value;
 };
-const post = async (url, body={}) => (await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})).json();
-const state = { mic:false, vision:false, state:'IDLE', energy:0 };
+function element(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+function busy(button, value) {
+  button.disabled = value;
+  button.setAttribute('aria-busy', String(value));
+}
+let stopped = false;
+let noticeTimer;
+function notify(text, error = false) {
+  clearTimeout(noticeTimer);
+  $('notice').classList.toggle('error', error);
+  set('notice', text);
+  noticeTimer = setTimeout(() => set('notice', ''), error ? 12000 : 3500);
+}
 
-async function refreshStatus(){
-  try {
-    const s = await (await fetch('/api/status')).json();
-    $('dotBasalt').className = 'dot ' + (s.basalt ? 'ok' : 'err');
-    $('dotVoice').className = 'dot ' + (s.voice_agent ? 'ok' : 'err');
-    $('dotMic').className = 'dot ' + (s.mic_enabled ? 'ok' : '');
-    $('dotVision').className = 'dot ' + (s.vision.enabled ? 'ok' : '');
-    $('profile').textContent = s.profile || '—';
-    $('stateLabel').textContent = s.state;
-    state.state = s.state;
-    $('vFps').textContent = s.vision.fps_ema ?? '—';
-    $('vAge').textContent = s.vision.latest_age_ms != null ? s.vision.latest_age_ms + ' мс' : '—';
-    $('vFrames').textContent = s.vision.frames ?? 0;
-    $('vApp').textContent = s.vision.active_app || '—';
-    $('activeApp').textContent = s.vision.active_app ? '· ' + s.vision.active_app : '';
-    $('lastFrame').textContent = 'останній кадр: ' + (s.vision.latest_id || '—');
-    $('camWarn').style.display = s.vision.enabled ? 'none' : '';
-    $('liveBadge').style.display = s.vision.enabled ? 'inline-flex' : 'none';
-    $('metrics').innerHTML = Object.entries(s.metrics || {}).map(([k,v]) =>
-      `<div class="kv"><span>${k}</span><b>${v.p50 ?? '—'} / ${v.p95 ?? '—'} мс</b></div>`).join('') || '<div style="color:var(--muted);font-size:12px">ще немає вимірів</div>';
-  } catch(e){}
-}
-setInterval(refreshStatus, 1500); refreshStatus();
-
-$('btnMic').onclick = async () => { state.mic = !state.mic; await post('/api/mic/toggle', {enabled: state.mic}); $('btnMic').classList.toggle('on', state.mic); };
-$('btnVision').onclick = async () => { state.vision = !state.vision; await post('/api/vision/toggle', {enabled: state.vision}); $('btnVision').classList.toggle('on', state.vision); };
-$('btnStop').onclick = () => post('/api/stop');
-$('btnQuit').onclick = async () => {
-  if(!confirm('Закрити VOX повністю?')) return;
-  await post('/api/shutdown');
-  document.body.innerHTML = '<div style="padding:40px;font-size:16px">VOX зупиняється… вікно можна закрити.</div>';
-};
-$('btnHistory').onclick = async () => {
-  const rows = await (await fetch('/api/history?limit=20')).json();
-  $('history').innerHTML = rows.map(r => `<div><b>${r.role}</b> — ${esc(r.text)}</div>`).join('') || 'порожньо';
-};
-$('btnTask').onclick = async () => {
-  const goal = prompt('Завдання для Main Agent (Glimmer):'); if(!goal) return;
-  const r = await post('/api/task', {goal, requires_vision: state.vision});
-  addTask(r.task_id, goal, 'queued');
-};
-$('btnSend').onclick = send;
-$('chatInput').addEventListener('keydown', e => { if(e.key==='Enter') send(); });
-async function send(){
-  const text = $('chatInput').value.trim(); if(!text) return;
-  $('chatInput').value=''; log('user', text);
-  const r = await post('/api/chat', {text});
-  if(r.error){ log('vox', 'Помилка: ' + r.error); return; }
-  if(r.speech) log('vox', r.speech);
-  if(r.delegated && r.task_id) addTask(r.task_id, text, 'delegated');
-}
-function addTask(id, goal, st){
-  const el = $('tasks'); if(el.firstChild?.textContent.startsWith('Немає')) el.innerHTML='';
-  const d = document.createElement('div'); d.className='task'; d.id='task-'+id;
-  d.innerHTML = `<div>${esc(goal)}</div><div class="st">${st} · ${id}</div>`;
-  el.prepend(d);
-}
-function updateTask(id, st, summary){
-  const d = $('task-'+id); if(!d) return;
-  d.querySelector('.st').textContent = st + ' · ' + id + (summary ? ' — ' + summary : '');
-}
-const ws = new WebSocket('ws://' + location.host + '/ws/events');
-ws.onmessage = e => {
-  const m = JSON.parse(e.data);
-  if(m.type==='USER_SPEECH_FINAL') log('user', m.data.text);
-  if(m.type==='TASK_COMPLETED'){ updateTask(m.task_id, 'completed ✓', m.data.summary); log('vox', m.data.summary || 'Готово.'); }
-  if(m.type==='TASK_FAILED') updateTask(m.task_id, 'failed', m.data.summary || m.data.error);
-  if(m.type==='TASK_STARTED') updateTask(m.task_id, 'running');
-  if(m.type==='STATE_CHANGED') { $('stateLabel').textContent = m.data.state; state.state = m.data.state; }
-  if(m.type==='SCREEN_FRAME_AVAILABLE') $('preview').src = '/api/preview/latest?t=' + Date.now();
-};
-
-// --- Vishnu orb: halo, peacock-feather ring, sapphire core, gold rim ---
-const cv = $('orb'), ctx = cv.getContext('2d');
-let t = 0;
-function draw(){
-  t += 0.028;
-  const active = state.state==='ASSISTANT_SPEAKING', listening = state.state==='USER_SPEAKING';
-  const base = active ? 1.65 : listening ? 1.3 : state.state==='PROCESSING' ? 1.15 : 0.85;
-  const breathe = 1 + 0.03*Math.sin(t*1.57); // 4s breath at rest
-  ctx.clearRect(0,0,440,440);
-  // halo
-  const haloR = (150 + 18*Math.sin(t*2.1)*base) * breathe;
-  const hg = ctx.createRadialGradient(220,220,20,220,220,haloR);
-  hg.addColorStop(0, `rgba(212,175,55,${0.16*base})`); hg.addColorStop(.6, 'rgba(30,86,176,.12)'); hg.addColorStop(1, 'rgba(30,86,176,0)');
-  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(220,220,haloR,0,7); ctx.fill();
-  // peacock feather ring (24 feathers, slow 10s turn)
-  const rot = t*0.63, ringR = 142*breathe;
-  for(let i=0;i<24;i++){
-    const a = rot + i*Math.PI*2/24;
-    const x = 220 + Math.cos(a)*ringR, y = 220 + Math.sin(a)*ringR;
-    ctx.save(); ctx.translate(x,y); ctx.rotate(a + Math.PI/2);
-    const fg = ctx.createLinearGradient(0,-26,0,26);
-    fg.addColorStop(0,'rgba(46,196,182,.9)'); fg.addColorStop(.55,'rgba(21,147,166,.75)'); fg.addColorStop(1,'rgba(30,86,176,.15)');
-    ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0,0,7,26,0,0,7); ctx.fill();
-    ctx.beginPath(); ctx.arc(0,-13,4.2,0,7); ctx.fillStyle = '#D4AF37';
-    ctx.shadowColor = '#D4AF37'; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
-    ctx.restore();
+async function request(path, body, timeout = 15000, jpeg = false) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  const options = { cache: 'no-store', signal: controller.signal };
+  if (body !== undefined) {
+    options.method = 'POST';
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(body);
   }
-  // sapphire core
-  const rr = (88 + 7*Math.sin(t*1.8)*base) * breathe;
-  const g = ctx.createRadialGradient(198,196,4,220,220,rr+6);
-  g.addColorStop(0,'#6FB7FF'); g.addColorStop(.35,'#1E56B0'); g.addColorStop(.75,'#0A1A3E'); g.addColorStop(1,'#07122E');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(220,220,rr,0,7); ctx.fill();
-  // gold rim
-  ctx.beginPath(); ctx.arc(220,220,rr,0,7); ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 2.2;
-  ctx.shadowColor = 'rgba(212,175,55,.8)'; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
-  requestAnimationFrame(draw);
+  try {
+    const response = await fetch(path, options);
+    if (jpeg && response.ok) return await response.blob();
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || data.error) {
+      const message = data?.error || (typeof data?.detail === 'string' && data.detail);
+      throw new Error(message || (response.ok ? 'Невідома відповідь VOX' : 'HTTP ' + response.status));
+    }
+    return data;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Час очікування вичерпано');
+    if (error instanceof TypeError) throw new Error('Немає зв’язку з VOX');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
-draw();
+
+const compact = matchMedia('(max-width: 900px)');
+function drawer(open) {
+  $('app').classList.toggle('drawer', open);
+  $('stage').inert = document.querySelector('footer').inert = open;
+  $('openSide').setAttribute('aria-expanded', String(open));
+  if (open) {
+    $('closeSide').focus();
+    loadPreview();
+  } else if (compact.matches) $('openSide').focus();
+}
+$('openSide').onclick = () => drawer(true);
+$('closeSide').onclick = $('shade').onclick = () => drawer(false);
+compact.addEventListener('change', () => drawer(false));
+
+// A pending HTTP turn can receive its speech over the event bus before playback ends.
+const clock = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' });
+function message(role, text, time = new Date()) {
+  const user = role === 'user';
+  const entry = element('article', user ? 'message user' : 'message');
+  entry.append(element('small', '', (user ? 'Ви' : 'VOX') + ' · ' + clock.format(time)), element('p', '', text));
+  return entry;
+}
+function appendMessage(role, text, style = '') {
+  const log = $('transcript');
+  const row = message(role, text);
+  row.lastChild.className = style;
+  log.append(row);
+  if (log.children.length > 180) log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+  return row.lastChild;
+}
+let turn = null;
+let lastReply = null;
+function receiveSpeech(text) {
+  if (!text) return;
+  if (lastReply && text === lastReply.text && performance.now() - lastReply.at < 2000) {
+    lastReply = null;
+    return;
+  }
+  if (turn && !turn.spoken) {
+    turn.spoken = text;
+    turn.line.className = '';
+    turn.line.textContent = text;
+    $('transcript').scrollTop = $('transcript').scrollHeight;
+  } else appendMessage('assistant', text);
+}
+$('composer').onsubmit = async event => {
+  event.preventDefault();
+  const text = $('input').value.trim();
+  if (turn || !text) return;
+  $('input').value = '';
+  $('input').focus();
+  busy($('send'), true);
+  appendMessage('user', text);
+  lastReply = null;
+  turn = { line: appendMessage('assistant', 'Чекаю на відповідь…', 'pending') };
+  try {
+    const result = await request('/api/chat', { text }, 180000);
+    if (result.ignored) throw new Error('Повідомлення пропущено. Перевірте режим звуку.');
+    if (result.delegated && result.task_id) updateTask(result.task_id, 'queued', { goal: text });
+    if (!turn.spoken) {
+      turn.line.className = '';
+      turn.line.textContent = result.speech || (result.delegated ? 'Завдання передано агенту.' : 'VOX не надав відповіді.');
+      if (result.speech) lastReply = { text: result.speech, at: performance.now() };
+    } else if (result.speech && turn.spoken !== result.speech) {
+      appendMessage('assistant', result.speech);
+    }
+  } catch (error) {
+    if (turn.spoken) appendMessage('assistant', error.message, 'error');
+    else {
+      turn.line.className = 'error';
+      turn.line.textContent = 'Помилка: ' + error.message;
+      if (!$('input').value) $('input').value = text;
+    }
+  } finally {
+    turn = null;
+    busy($('send'), false);
+    $('transcript').scrollTop = $('transcript').scrollHeight;
+  }
+};
+async function loadHistory() {
+  if ($('refresh').disabled) return;
+  const list = $('history');
+  busy($('refresh'), true);
+  list.replaceChildren(element('p', 'quiet', 'Завантаження…'));
+  try {
+    const rows = await request('/api/history?limit=50');
+    if (!Array.isArray(rows)) throw new Error('Не вдалося прочитати історію');
+    list.replaceChildren(...rows.map(row => message(row.role, row.text, row.created ? new Date(row.created * 1000) : undefined)));
+    if (!rows.length) list.append(element('p', 'quiet', 'В історії ще немає повідомлень.'));
+    list.scrollTop = list.scrollHeight;
+  } catch (error) {
+    list.replaceChildren(element('p', 'error', error.message));
+  } finally { busy($('refresh'), false); }
+}
+$('openHistory').onclick = () => { $('archive').showModal(); loadHistory(); };
+$('refresh').onclick = loadHistory;
+$('closeHistory').onclick = () => $('archive').close();
+
+// Only a fresh status snapshot commits device switches. A later action supersedes an older poll.
+let snapshot = null;
+let mode = 'CONNECTING';
+let stateVersion = 0;
+let speechTimer;
+const labels = {
+  IDLE: 'Готовий до розмови', LISTENING: 'Слухаю', USER_SPEAKING: 'Слухаю вас',
+  ASSISTANT_SPEAKING: 'Відповідаю', PROCESSING: 'Обмірковую…', MUTED: 'Звук вимкнено',
+  STOPPED: 'Роботу зупинено', INTERRUPTED: 'Відповідь перервано', OFFLINE: 'Немає зв’язку',
+  CONNECTING: 'Підключення…'
+};
+function showState(value) {
+  mode = value || 'IDLE';
+  set('state', labels[mode] || mode);
+  $('state').dataset.state = mode;
+  $('state').title = mode;
+  set('hint', mode === 'OFFLINE' ? 'Не вдалося підключитися до VOX. Повторюю спробу…'
+    : mode === 'USER_SPEAKING' ? 'Розпізнаю мовлення…'
+    : mode === 'MUTED' ? 'Голосовий режим призупинено.'
+    : mode === 'PROCESSING' ? 'Готую відповідь…'
+    : snapshot?.mic_enabled ? 'Скажіть щось або напишіть повідомлення.'
+    : 'Увімкніть мікрофон або напишіть повідомлення.');
+  renderStill();
+}
+function eventState(value) {
+  stateVersion++;
+  clearTimeout(speechTimer);
+  speechTimer = null;
+  showState(value);
+}
+function dot(id, enabled, device = false) {
+  const node = $(id + 'Dot');
+  const label = enabled == null ? 'Стан невідомий' : device ? (enabled ? 'Увімкнено' : 'Вимкнено')
+    : (enabled ? 'На зв’язку' : 'Недоступний');
+  node.className = 'dot' + (enabled ? ' on' : !device && enabled === false ? ' bad' : '');
+  node.setAttribute('aria-label', label);
+  node.parentNode.title = label;
+}
+const measurements = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 });
+const number = n => Number.isFinite(n) ? measurements.format(n) : '—';
+function renderMetrics(values) {
+  const rows = Object.entries(values || {}).map(([key, data]) => {
+    const row = element('tr');
+    const title = key === 'utterance_to_response_ms' ? 'Час відповіді' : key.replace(/_ms$/, '').replaceAll('_', ' ');
+    row.append(element('td', '', title), element('td', '', number(data.p50)), element('td', '', number(data.p95)));
+    row.title = key;
+    return row;
+  });
+  if (!rows.length) {
+    const row = element('tr');
+    const cell = element('td', '', snapshot ? 'Ще немає вимірів' : 'Метрики недоступні');
+    cell.colSpan = 3;
+    row.append(cell);
+    rows.push(row);
+  }
+  $('metrics').replaceChildren(...rows);
+}
+
+let capturePaused = true;
+let previewGeneration = 0;
+let fetchingFrame = false;
+let nextFrameAt = 0;
+let displayedURL;
+function clearPreview(text, failed = false) {
+  previewGeneration++;
+  if (displayedURL) URL.revokeObjectURL(displayedURL);
+  displayedURL = null;
+  $('preview').hidden = true;
+  $('preview').removeAttribute('src');
+  $('placeholder').hidden = false;
+  $('previewText').classList.toggle('error', failed);
+  set('previewText', text);
+  $('live').hidden = true;
+}
+async function loadPreview() {
+  // Coalesce 20 fps notifications, decode off-screen, and never reveal a paused frame.
+  if (capturePaused || !snapshot?.vision.enabled || document.hidden || !$('screen').offsetWidth ||
+      fetchingFrame || performance.now() < nextFrameAt || stopped) return;
+  const generation = previewGeneration;
+  fetchingFrame = true;
+  nextFrameAt = performance.now() + 400;
+  let url;
+  try {
+    const blob = await request('/api/preview/latest', undefined, 6000, true);
+    if (generation !== previewGeneration) return;
+    const image = new Image();
+    url = URL.createObjectURL(blob);
+    image.src = url;
+    await image.decode();
+    if (generation !== previewGeneration) return;
+    $('preview').src = url;
+    if (displayedURL) URL.revokeObjectURL(displayedURL);
+    displayedURL = url;
+    $('preview').hidden = $('live').hidden = false;
+    $('placeholder').hidden = true;
+  } catch (error) {
+    if (generation !== previewGeneration) return;
+    if (error.message === 'no frame') clearPreview('Очікую на перший кадр…');
+    else clearPreview('Кадр недоступний. Повторюю спробу…', true);
+    nextFrameAt = performance.now() + 1600;
+  } finally {
+    if (url && url !== displayedURL) URL.revokeObjectURL(url);
+    fetchingFrame = false;
+  }
+}
+
+const changing = new Set();
+function syncButtons() {
+  for (const name of ['mic', 'vision']) {
+    const button = $(name);
+    button.setAttribute('aria-busy', String(changing.has(name)));
+    button.disabled = !snapshot || changing.has(name);
+    const value = name === 'mic' ? snapshot?.mic_enabled : snapshot?.vision.enabled;
+    button.setAttribute('aria-pressed', value == null ? 'mixed' : String(value));
+  }
+  $('newTask').disabled = !snapshot || changing.has('vision') || $('newTask').getAttribute('aria-busy') === 'true';
+}
+function applyStatus(data, version) {
+  const previous = snapshot;
+  snapshot = data;
+  const vision = data?.vision;
+  syncButtons();
+  dot('basalt', data && !!data.basalt);
+  dot('qwen', data && !!data.voice_agent);
+  if (data?.voice_llama_running && !data.voice_agent) $('qwenDot').parentNode.title = 'Процес запущено, Qwen ще не відповідає';
+  dot('mic', data?.mic_enabled, true);
+  dot('vision', vision?.enabled, true);
+  set('profile', data?.profile);
+  $('profile').title = 'Профіль: ' + (data?.profile || '—');
+  set('fps', vision?.enabled && vision.fps_ema != null ? number(vision.fps_ema) + ' FPS' : '—');
+  set('age', vision?.latest_age_ms == null ? '—' : number(vision.latest_age_ms) + ' мс');
+  set('frames', vision?.frames);
+  set('activeApp', vision?.active_app || '—');
+  $('activeApp').title = vision?.active_app || '';
+  set('frame', 'Кадр ' + (vision?.latest_id || '—'));
+  renderMetrics(data?.metrics);
+  capturePaused = !vision?.enabled;
+  if (!vision?.enabled) clearPreview(data ? 'Зір вимкнено' : 'Екран недоступний');
+  else {
+    if (!previous?.vision.enabled) {
+      nextFrameAt = 0;
+      clearPreview('Очікую на кадр…');
+    }
+    loadPreview();
+  }
+  if (!data) eventState('OFFLINE');
+  else if (version === stateVersion && !(speechTimer && data.state === 'IDLE')) showState(data.state);
+}
+let pollSequence = 0;
+let pollTimer;
+async function poll() {
+  if (stopped) return;
+  clearTimeout(pollTimer);
+  const seq = ++pollSequence;
+  const version = stateVersion;
+  try {
+    const data = await request('/api/status');
+    if (!data.vision || typeof data.vision.enabled !== 'boolean' || typeof data.mic_enabled !== 'boolean')
+      throw new Error('Неповні дані стану');
+    if (seq === pollSequence && !stopped) applyStatus(data, version);
+  } catch (error) {
+    if (seq !== pollSequence || stopped) return;
+    applyStatus(null, version);
+    if ($('transcript').childElementCount) notify(error.message, true);
+  } finally {
+    if (seq === pollSequence && !stopped) pollTimer = setTimeout(poll, snapshot ? 1800 : 3500);
+  }
+}
+async function toggle(name) {
+  if (!snapshot || changing.has(name)) return;
+  const enabled = !(name === 'mic' ? snapshot.mic_enabled : snapshot.vision.enabled);
+  changing.add(name);
+  syncButtons();
+  try {
+    await request(name === 'mic' ? '/api/mic/toggle' : '/api/vision/toggle', { enabled });
+    if (name === 'vision' && !enabled) {
+      capturePaused = true;
+      clearPreview('Зір вимкнено');
+    }
+  } catch (error) {
+    notify((name === 'mic' ? 'Мікрофон' : 'Зір') + ' · ' + error.message, true);
+  } finally {
+    await poll();
+    changing.delete(name);
+    syncButtons();
+  }
+}
+$('mic').onclick = () => toggle('mic');
+$('vision').onclick = () => toggle('vision');
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('app').classList.contains('drawer')) drawer(false);
+  // Windows RegisterHotKey normally consumes Ctrl+Shift+V. Only handle keydowns
+  // actually delivered to this focused WebView. Never capture Win/Alt chords,
+  // repeats, IME input or paste-as-plain-text in editable fields. Polling also
+  // picks up the backend's global shortcut without sending a second toggle.
+  if (event.defaultPrevented || event.repeat || event.isComposing || event.metaKey || event.altKey ||
+      !event.ctrlKey || !event.shiftKey || !document.hasFocus() || $('archive').open || stopped) return;
+  const vision = event.code === 'KeyV';
+  if (vision && (event.target.isContentEditable || event.target.matches('input, textarea'))) return;
+  if (!vision && event.code !== 'KeyM') return;
+  const button = $(vision ? 'vision' : 'mic');
+  if (!button.disabled) {
+    event.preventDefault();
+    button.click();
+  }
+});
+$('stop').onclick = async () => {
+  busy($('stop'), true);
+  try {
+    await request('/api/stop', {});
+    notify('Озвучення зупинено');
+  } catch (error) { notify(error.message, true); }
+  finally { busy($('stop'), false); }
+};
+
+const tasks = new Map();
+const taskLabels = {
+  queued: 'У черзі', running: 'Виконується', completed: 'Виконано',
+  failed: 'Помилка', cancelled: 'Скасовано', needs_input: 'Потрібне уточнення'
+};
+function updateTask(id, state, data) {
+  if (!id) return;
+  let task = tasks.get(id);
+  if (!task) {
+    const row = element('article', 'task');
+    row.append(element('b'), element('small'), element('p'));
+    task = { row, goal: '', state: '', done: false };
+    tasks.set(id, task);
+    $('tasks').prepend(row);
+    $('tasks').scrollTop = 0;
+  }
+  const [name, label, detail] = task.row.children;
+  if (data.goal && !task.goal) task.goal = data.goal;
+  name.textContent = task.goal || 'Завдання ' + id;
+  // POST may resolve after CREATED, STARTED, or even COMPLETED. Never regress.
+  if (task.done || (state === 'queued' && task.state)) return;
+  task.state = task.row.dataset.state = state;
+  task.done = ['completed', 'cancelled', 'failed'].includes(state);
+  label.textContent = taskLabels[state] + ' · ' + id;
+  const progress = [Number.isInteger(data.step) ? 'Крок ' + (data.step + 1) : '', data.tool].filter(Boolean).join(' · ');
+  detail.textContent = data.summary || data.error || data.message || progress;
+  if (task.done || state === 'needs_input') {
+    appendMessage('assistant', detail.textContent || taskLabels[state], state === 'failed' ? 'error' : '');
+  }
+  if (tasks.size > 80) {
+    for (const [key, old] of tasks) {
+      if (old.done) { old.row.remove(); tasks.delete(key); break; }
+    }
+  }
+}
+$('newTask').onclick = async () => {
+  const goal = prompt('Завдання для Main Agent (Glimmer)')?.trim();
+  if (!goal || !snapshot) return;
+  busy($('newTask'), true);
+  set('taskError', '');
+  try {
+    const result = await request('/api/task', { goal, requires_vision: snapshot.vision.enabled });
+    if (!result.task_id) throw new Error('VOX не повернув номер завдання');
+    updateTask(result.task_id, 'queued', { goal });
+  } catch (error) { set('taskError', error.message); }
+  finally { busy($('newTask'), false); syncButtons(); }
+};
+
+const taskEvents = new Map([
+  ['TASK_CREATED', 'queued'], ['TASK_STARTED', 'running'], ['TASK_PROGRESS', 'running'],
+  ['TASK_COMPLETED', 'completed'], ['TASK_FAILED', 'failed'], ['TASK_CANCELLED', 'cancelled'],
+  ['TASK_NEEDS_INPUT', 'needs_input']
+]);
+function handleEvent({ type, data = {}, task_id, frame_id }) {
+  if (taskEvents.has(type)) {
+    updateTask(task_id || data.task_id, data.status === 'needs_input' ? 'needs_input' : taskEvents.get(type), data);
+    return;
+  }
+  switch (type) {
+    case 'STATE_CHANGED':
+      if (data.state) eventState(data.state);
+      break;
+    case 'USER_SPEECH_STARTED':
+      eventState('USER_SPEAKING');
+      // VAD may end without a transcript; the controller stays IDLE during capture.
+      speechTimer = setTimeout(() => { speechTimer = null; poll(); }, 15000);
+      break;
+    case 'USER_SPEECH_FINAL':
+      if (data.text) appendMessage('user', data.text);
+      eventState('PROCESSING');
+      break;
+    case 'ASSISTANT_SPEECH_STARTED':
+      eventState('ASSISTANT_SPEAKING');
+      receiveSpeech(data.text);
+      break;
+    case 'ASSISTANT_SPEECH_INTERRUPTED': eventState('INTERRUPTED'); break;
+    case 'ASSISTANT_SPEECH_COMPLETED': eventState('IDLE'); break;
+    case 'SCREEN_CAPTURE_PAUSED':
+      capturePaused = true;
+      clearPreview('Зір вимкнено');
+      if (!changing.has('vision')) poll();
+      break;
+    case 'SCREEN_CAPTURE_STARTED':
+      if (!changing.has('vision')) poll();
+      break;
+    case 'SCREEN_FRAME_AVAILABLE':
+      if (!snapshot?.vision.enabled) break;
+      set('frame', 'Кадр ' + (frame_id || data.frame_id || '—'));
+      loadPreview();
+      break;
+    case 'ACTIVE_WINDOW_CHANGED':
+      if (snapshot?.vision.enabled) set('activeApp', data.app || '—');
+      break;
+    case 'INFERENCE_SERVER_CONNECTED':
+    case 'INFERENCE_SERVER_DISCONNECTED': poll(); break;
+  }
+}
+let socket;
+let reconnectTimer;
+let retry = 1000;
+function connect() {
+  if (stopped) return;
+  const disconnected = () => {
+    if (stopped) return;
+    set('eventStatus', 'Події недоступні');
+    set('taskEmpty', 'Відновлюю зв’язок…');
+    reconnectTimer = setTimeout(connect, retry);
+    retry = Math.min(retry * 2, 15000);
+  };
+  try {
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    socket = new WebSocket(protocol + '//' + location.host + '/ws/events');
+  } catch { disconnected(); return; }
+  socket.onopen = () => {
+    if (retry > 1000) poll();
+    retry = 1000;
+    set('eventStatus', '');
+    set('taskEmpty', 'Поки немає завдань');
+  };
+  socket.onmessage = event => {
+    if (stopped) return;
+    try { handleEvent(JSON.parse(event.data)); }
+    catch { notify('Не вдалося прочитати подію VOX', true); }
+  };
+  socket.onclose = disconnected;
+  socket.onerror = () => socket.close();
+}
+$('quit').onclick = async () => {
+  if (!confirm('Завершити роботу VOX і зупинити локальний сервер Qwen?')) return;
+  busy($('quit'), true);
+  try {
+    await request('/api/shutdown', {});
+    stopped = true;
+    clearTimeout(reconnectTimer);
+    clearTimeout(pollTimer);
+    clearTimeout(speechTimer);
+    socket?.close();
+    clearPreview('');
+    $('workspace').hidden = document.querySelector('footer').hidden = true;
+    $('ended').hidden = false;
+  } catch (error) {
+    notify('Не вдалося підтвердити завершення роботи. ' + error.message, true);
+    busy($('quit'), false);
+  }
+};
+
+// Procedural artwork. Render the expensive textures once and composite cached
+// layers at display scale. No network assets, microphone access or WebGL needed.
+const tau = Math.PI * 2;
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const orb = $('orb');
+const ctx = orb.getContext('2d');
+let scale = 1;
+let layers;
+let frameRequest;
+let lastDraw = 0;
+let elapsed = 0;
+let intensity = 0;
+const random = seed => () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+const rng = random(1701);
+const field = Float32Array.from({ length: 65536 }, rng);
+function noise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  let a = x - ix, b = y - iy;
+  a = a*a*(3-2*a);
+  b = b*b*(3-2*b);
+  const n = (iy * 256 + ix) & 65535;
+  return (field[n]*(1-a) + field[(n+1)&65535]*a)*(1-b)
+    + (field[(n+256)&65535]*(1-a) + field[(n+257)&65535]*a)*b;
+}
+function clouds(x, y, levels) {
+  let sum = 0, weight = .53;
+  for (let i = 0; i < levels; i++) {
+    sum += weight * noise(x, y);
+    [x, y] = [x*1.62+y*1.23+13, y*1.62-x*1.23+37];
+    weight *= .5;
+  }
+  return sum;
+}
+function circle(c, x, y, radius, fill, stroke, width = 1) {
+  c.beginPath();
+  c.arc(x, y, radius, 0, tau);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(); }
+}
+function gradient(c, x, y, radius, stops) {
+  const g = c.createRadialGradient(x, y, 0, x, y, radius);
+  for (const [offset, color] of stops) g.addColorStop(offset, color);
+  return g;
+}
+function glow(c, x, y, r, color) {
+  circle(c, x, y, r, gradient(c, x, y, r, [[0,color],[1,'transparent']]));
+}
+function path(c, d, fill, stroke, width = 1) {
+  const shape = new Path2D(d);
+  if (fill) { c.fillStyle = fill; c.fill(shape); }
+  if (stroke) { c.lineWidth = width; c.strokeStyle = stroke; c.stroke(shape); }
+}
+function star(c, x, y, size, color) {
+  c.save();
+  c.translate(x,y);
+  c.scale(size,size);
+  path(c, 'M0 -1 Q.08 -.1 .74 0 Q.08 .1 0 1 Q-.08 .1 -.74 0 Q-.08 -.1 0 -1', color);
+  c.restore();
+}
+function paintSky() {
+  const canvas = $('sky');
+  const w = canvas.width = Math.max(1, canvas.clientWidth);
+  const h = canvas.height = Math.max(1, canvas.clientHeight);
+  const c = canvas.getContext('2d');
+  const texture = document.createElement('canvas');
+  texture.width = Math.min(900, Math.ceil(w/1.65));
+  texture.height = Math.min(650, Math.ceil(h/1.65));
+  const t = texture.getContext('2d');
+  const image = t.createImageData(texture.width,texture.height);
+  for (let y=0, i=0; y<texture.height; y++) {
+    for (let x=0; x<texture.width; x++, i+=4) {
+      const u = x/texture.width, v = y/texture.height;
+      const m = clouds(u*4+1, v*3, 5);
+      const billow = clouds(u*7+m*3, v*6+m*2, 6);
+      const arc = v-.74+u*.94 + .31*(m-.5) + .32*(billow-.5);
+      const amount = Math.exp(-arc*arc*19) * Math.pow(billow, 2.5);
+      image.data[i] = 22 + 40*m;
+      image.data[i+1] = 55 + 73*billow;
+      image.data[i+2] = 150 + 93*m;
+      image.data[i+3] = 155*amount + 21*m;
+    }
+  }
+  t.putImageData(image,0,0);
+  c.drawImage(texture,0,0,w,h);
+  const r = random(1337);
+  for (let i=0; i<w*h/770; i++) {
+    const x=r()*w, y=r()*h, size=r()**5, warm=r()<.27;
+    c.globalAlpha=.19+r()*.68;
+    const color=warm ? '#ffe2a0' : '#c7dfff';
+    if (size>.94) {
+      glow(c,x,y,9,warm ? '#ffcb6e5e' : '#74b8ff66');
+      star(c,x,y,2+r()*4,color);
+    }
+    circle(c,x,y,.35+size*.86,color);
+  }
+  c.globalAlpha=1;
+}
+function layer(size, draw, density = 2) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size*density;
+  const c = canvas.getContext('2d');
+  c.scale(density,density);
+  c.translate(size/2,size/2);
+  draw(c);
+  return canvas;
+}
+function mandala(c) {
+  for (let i=0; i<16; i++) {
+    c.rotate(tau/16);
+    path(c, 'M0 -151 C-78 -205 -46 -273 0 -321 C46 -273 78 -205 0 -151Z', '#20559a0a','#84b6f433',.9);
+    path(c, 'M0 -170 C-66 -219 -38 -267 0 -305 C38 -267 66 -219 0 -170Z', null,'#b9a57036',.75);
+    path(c, 'M0 -180 Q-48 -243 0 -280 Q48 -243 0 -180M0 -226L0 -308', null,'#8cb7ed24',.8);
+    circle(c,0,-321,2,'#d9ba794d');
+    c.save();
+    c.rotate(tau/32);
+    path(c, 'M0 -183 C-41 -209 -18 -265 0 -284 C18 -265 41 -209 0 -183',null,'#c3a56a38',.9);
+    star(c,0,-293,5,'#d8bd804d');
+    c.restore();
+  }
+  for (const radius of [218,224,277,322]) circle(c,0,0,radius,null,'#75a4ef22',.8);
+}
+function feathers(c) {
+  const plume = c.createLinearGradient(-18,-178,17,-136);
+  plume.addColorStop(0,'#168894');
+  plume.addColorStop(.5,'#09546e');
+  plume.addColorStop(1,'#092049');
+  const eye = gradient(c,0,-162,14,[[0,'#051339'],[.45,'#0d3675'],[.61,'#1ac3bc'],[.85,'#0f7883'],[1,'#163856']]);
+  for (let i=0; i<24; i++) {
+    c.rotate(tau/24);
+    c.save();
+    c.rotate(.054);
+    path(c, 'M-7 -123 C-2 -143 -38 -159 0 -183 C34 -160 5 -143 -7 -123Z', plume, '#b89d5e',1);
+    for (let j=0; j<9; j++) {
+      const y=-126-j*3.7;
+      path(c, 'M-6 '+y+' Q-16 '+(y-9)+' -16 '+(y-14)+' M-5 '+y+' Q7 '+(y-8)+' 15 '+(y-16), null,'#5dcac380',.65);
+    }
+    path(c, 'M-7 -123 Q2 -149 0 -179',null,'#f2cf77',.95);
+    path(c, 'M0 -146 C-11 -152 -17 -165 0 -177 C17 -165 11 -152 0 -146Z', eye, '#eac976',1.25);
+    circle(c,0,-162,6.1,'#061945','#75e5d9',.7);
+    circle(c,-1,-162,3.1,'#123261');
+    circle(c,0,-179,1.3,'#ffe299');
+    c.restore();
+  }
+}
+function setting(c) {
+  c.rotate(-tau/120);
+  const metal = c.createLinearGradient(-145,-145,145,145);
+  ['#997332','#ffe9a0','#b9853f','#ffe09a','#876027','#e7c478'].forEach((color,i)=>metal.addColorStop(i/5,color));
+  for (const [radius, width] of [[122,1],[128,1.6],[133,.7],[185,1.1],[190,.6],[199,.85]]) {
+    circle(c,0,0,radius,null,metal,width);
+  }
+  for (let i=0; i<120; i++) {
+    c.rotate(tau/120);
+    if (i%5 === 0) path(c,'M0 -191L0 -197',null,'#d8b86c',1);
+    else circle(c,0,-194.5,.85,'#ddbe79b0');
+    if (i%15) continue;
+    const large=i%30===0;
+    c.save();
+    c.translate(0,-195);
+    if (!large) c.scale(.6,.6);
+    glow(c,0,0,25,'#ffc55885');
+    path(c,'M0 -23 Q2 -3 14 0 Q2 3 0 23 Q-2 3 -14 0 Q-2 -3 0 -23Z','#10284a',metal,1.2);
+    path(c,'M0 -14L4 0L0 14L-4 0Z','#ffe098');
+    circle(c,0,0,2,'#fff9ce');
+    c.restore();
+  }
+}
+function core(c) {
+  // A warped cloud field on a sphere, with a cobalt limb and a dark equator.
+  const n=c.canvas.width, half=n/2;
+  const pixels=c.createImageData(n,n);
+  for (let j=0, i=0; j<n; j++) {
+    for (let k=0; k<n; k++, i+=4) {
+      const x=(k-half)/half, y=(j-half)/half, radius=Math.sqrt(x*x+y*y);
+      if (radius>1) continue;
+      const z=Math.sqrt(1-radius*radius);
+      const a=clouds(x*2.3+z,y*2.3+7,5);
+      const b=clouds(x*3+5*a,y*3+1.8*a,6);
+      const v=clouds(x*4+3.6*b+7,y*4+3*a-3*b,7);
+      const band=Math.pow(Math.abs(v-.5)*2,1.4);
+      const edge=Math.pow(radius,4);
+      const shine=Math.exp(-((x+.38)**2+(y+.76)**2)*9) + .85*Math.exp(-((x-.46)**2+(y-.76)**2)*11);
+      const light=(.28+band*1.75+v*.42)*(edge*.55+shine*.97+.18) + .44*edge;
+      pixels.data[i]=3+light*11+Math.max(0,light-1)*83;
+      pixels.data[i+1]=15+light*74+shine*32;
+      pixels.data[i+2]=53+light*180+shine*15;
+      pixels.data[i+3]=255;
+    }
+  }
+  c.putImageData(pixels,0,0);
+  c.save();
+  circle(c,0,0,116);
+  c.clip();
+  c.globalCompositeOperation='screen';
+  const r=random(141);
+  for (let i=0; i<470; i++) {
+    const x=r()*232-116, y=r()*232-116;
+    c.globalAlpha=.16+r()*.7;
+    circle(c,x,y,.18+r()**3*.82, i%5 ? '#addefd' : '#fff5b6');
+    if (i%31===0) star(c,x,y,3.8,'#dcf4ff');
+  }
+  for (let i=0;i<24;i++) {
+    c.globalAlpha=.12+r()*.33;
+    c.rotate(Math.PI);
+    const offset=r()*12;
+    path(c,'M-110 33 Q-93 '+(118-offset)+' 0 '+(104-offset)+' T115 -6', null, i%3 ? '#77bfff' : '#ffda85',r()*.95);
+  }
+  c.restore();
+  glow(c,0,0,90,'#03103bc2');
+  circle(c,0,0,115,null,'#9bddffb3',1.1);
+}
+function createLayers() {
+  layers = {
+    halo: layer(720,c => {
+      glow(c,0,0,350,'#175bee94');
+      circle(c,0,0,238,gradient(c,0,0,238,[[0,'#07102b'],[.54,'#061947'],[.74,'#07214acc'],[1,'transparent']]));
+    },1),
+    lotus: layer(660,mandala), plume: layer(374,feathers), rings: layer(450,setting),
+    blue: layer(232,core,2),
+    rim: layer(268,c => {
+      c.shadowColor = '#61b8ff'; c.shadowBlur = 22;
+      circle(c,0,0,117,null,'#69c6ff',2.5);
+      c.shadowColor = '#e5ab31'; c.shadowBlur = 12;
+      circle(c,0,0,118,null,'#ffe09a',2.2);
+      c.shadowBlur = 0;
+      circle(c,0,0,119.6,null,'#f1be58',.8);
+      for (const angle of [-2.35,.8]) {
+        const x=Math.cos(angle)*118, y=Math.sin(angle)*118;
+        glow(c,x,y,21,'#ffda818f');
+        star(c,x,y,10,'#fff2be');
+      }
+    })
+  };
+}
+function stamp(layer, size, angle = 0) {
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.drawImage(layer,-size/2,-size/2,size,size);
+  ctx.restore();
+}
+function drawOrb(time, dt) {
+  const quiet = ['MUTED','STOPPED','OFFLINE','INTERRUPTED'].includes(mode);
+  const thinking = mode === 'PROCESSING';
+  const talking = mode === 'ASSISTANT_SPEAKING';
+  const listening = mode === 'USER_SPEAKING' || mode === 'LISTENING';
+  const target = quiet ? 0 : talking ? 1 : listening ? .76 : thinking ? .41 : .1;
+  intensity += (target-intensity) * (motion.matches ? 1 : 1-Math.exp(-dt*6));
+  const breath = quiet ? 0 : Math.sin(time*1.1)*.014;
+  const beat = .48 + .26*Math.sin(time*7) + .21*Math.sin(time*12.3);
+  const pulse = 1+breath+intensity*beat*.034;
+  ctx.setTransform(scale,0,0,scale,orb.width/2,orb.height/2);
+  ctx.clearRect(-362,-362,724,724);
+  ctx.globalAlpha = quiet ? .47 : .73;
+  stamp(layers.lotus,660,-time*.012);
+  ctx.globalAlpha = .68+intensity*.28;
+  stamp(layers.halo,720*pulse);
+  ctx.globalAlpha = quiet ? .64 : 1;
+  stamp(layers.plume,374,time*.035);
+  stamp(layers.rings,450);
+  stamp(layers.blue,232*pulse,-time*.021);
+  stamp(layers.rim,268*pulse);
+  ctx.globalAlpha=1;
+  if (thinking) {
+    for (let i=0;i<3;i++) {
+      const a=time*1.45+i*tau/3;
+      glow(ctx,Math.cos(a)*190,Math.sin(a)*190,18,'#ffcd55d9');
+      star(ctx,Math.cos(a)*190,Math.sin(a)*190,8,'#fff1c1');
+    }
+  }
+  // The server publishes VAD / playback boundaries, not PCM amplitudes.
+  // Animate a speech envelope only from the current activity state.
+  ctx.lineCap='round';
+  ctx.lineWidth=4.2;
+  ctx.shadowBlur=10*scale;
+  ctx.shadowColor=listening ? '#35edff' : '#f8cb61';
+  const bars=[4,7,12,19,11,23,32,16,26,40,25,14,29,18,9,16,10,6,4];
+  for (let i=0; i<bars.length; i++) {
+    const x=(i-9)*7.1;
+    const phase=i*.82-time*(talking ? 9 : 6);
+    const wave=.55+.26*Math.sin(phase)+.19*Math.sin(time*11.2+i);
+    let size=bars[i]*(.76+breath*3+intensity*(wave*1.34-.25));
+    if (thinking) size=4+15*(.5+.5*Math.cos(time*4-i*.55));
+    if (quiet) size=2+bars[i]*.09;
+    ctx.strokeStyle=quiet ? '#abbdda' : listening ? '#acf6ff' : '#ffeba9';
+    ctx.beginPath();
+    ctx.moveTo(x,-size);
+    ctx.lineTo(x,size);
+    ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+}
+function animate(now) {
+  if (motion.matches || document.hidden || stopped) return;
+  if (now-lastDraw >= 32) {
+    const dt = Math.min(.08,(now-lastDraw)/1000);
+    lastDraw=now;
+    elapsed+=dt;
+    drawOrb(elapsed,dt);
+  }
+  frameRequest=requestAnimationFrame(animate);
+}
+function renderStill() {
+  if (layers && motion.matches) drawOrb(0,0);
+}
+function restartAnimation() {
+  cancelAnimationFrame(frameRequest);
+  if (motion.matches) renderStill();
+  else frameRequest=requestAnimationFrame(animate);
+}
+function resizeOrb() {
+  const area=$('art').getBoundingClientRect();
+  const side=Math.round(Math.min(area.height/482, area.width/485, 1.65)*720);
+  if (side<=0) return;
+  const pixels=Math.round(side*Math.min(devicePixelRatio,2));
+  if (orb.width===pixels && orb.style.width===side+'px') return;
+  orb.style.width=orb.style.height=side+'px';
+  orb.width=orb.height=pixels;
+  scale=pixels/720;
+  drawOrb(elapsed,0);
+}
+let skyTimer;
+new ResizeObserver(() => {
+  clearTimeout(skyTimer);
+  skyTimer=setTimeout(paintSky,150);
+}).observe($('app'));
+motion.addEventListener('change',restartAnimation);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) poll();
+  restartAnimation();
+});
+poll();
+connect();
+createLayers();
+resizeOrb();
+new ResizeObserver(resizeOrb).observe($('art'));
+restartAnimation();
 </script>
 </body>
 </html>

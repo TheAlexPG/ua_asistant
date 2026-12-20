@@ -70,6 +70,17 @@ def test_parse_delegation():
     assert _parse_delegation("звичайна відповідь")[1] is None
 
 
+def test_delegation_routing():
+    from vox.agents.voice_agent import VoiceAgent
+    # No LLM/broker needed for the pure routing predicate.
+    va = VoiceAgent.__new__(VoiceAgent)
+    assert va._needs_main("Подивись, скільки вільної відеопам'яті")
+    assert va._needs_main("Відкрий блокнот і напиши привіт")
+    assert va._needs_main("Скільки оперативної пам'яті вільно?")
+    assert not va._needs_main("Привіт, як справи?")
+    assert not va._needs_main("Що ти бачиш на екрані?")
+
+
 def test_memory_roundtrip(tmp_path):
     m = Memory(tmp_path / "vox.db")
     m.add_message("user", "Привіт")

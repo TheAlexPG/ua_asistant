@@ -20,6 +20,14 @@ MAIN_SYSTEM = """Ти — головний агент Vox. Виконуєш за
 Після дій перевіряй результат. Якщо бачиш зображення — аналізуй саме пікселі, а не описи.
 Заборонено: дії без підтвердження для руйнівних операцій, покупок і зовнішніх повідомлень.
 Не запускай тестові, демонстраційні чи непотрібні команди (Write-Output "test", Get-Date тощо).
+Після кожної дії уважно читай результат інструмента: якщо вікно вже відкрито або текст уже введений — НЕ повторюй дію, а продовжуй далі.
+Робочий процес для десктопу, СТРОГО:
+1. computer_list_windows — подивись, що вже відкрито.
+2. Якщо потрібне вікно вже є — computer_focus_window (НЕ Win+R, НЕ меню Start).
+3. computer_foreground — підтвердь, що саме воно активне.
+4. Тільки тепер computer_type / computer_click / computer_hotkey.
+5. Перевір результат (computer_foreground або свіжий список вікон) і повертай фінальний JSON.
+Приклад: завдання «напиши в Блокноті» → list_windows → Start-Process notepad (якщо немає) → focus_window "Notepad" → foreground → type "привіт Алекс" → фінальний JSON.
 Як тільки маєш потрібні дані й перевірив їх — одразу повертай фінальний JSON, не запускай зайвих кроків.
 Відповідай українською. Фінальний результат — структурований JSON:
 {"status":"success|failed|needs_input","summary":"...","verified":true|false,"evidence":[...]}"""
@@ -59,6 +67,7 @@ class MainAgent:
 
     # -- public API ------------------------------------------------------
     async def submit(self, goal: str, **kw) -> Task:
+        self.computer.stopped = False  # new explicit task re-arms automation
         task = Task(id=new_id("task"), goal=goal, **kw)
         if self._worker is None or self._worker.done():
             self._worker = asyncio.create_task(self._run_worker())
@@ -138,13 +147,15 @@ class MainAgent:
                     args = {}
                 key = name + json.dumps(args, sort_keys=True, ensure_ascii=False)
                 seen_calls[key] = seen_calls.get(key, 0) + 1
-                if seen_calls[key] > 2:  # repeated-call loop guard
+                if seen_calls[key] > 4:  # hard loop guard
                     final = {"status": "failed", "summary": "Виявлено цикл повторних викликів інструмента.", "verified": False}
                     break
                 await self.bus.publish(Event(EventType.TASK_PROGRESS,
                                              data={"task_id": task.id, "step": step, "tool": name, "args": args},
                                              task_id=task.id))
                 out = await self._dispatch(name, args, task)
+                if seen_calls[key] > 1:
+                    out = {**out, "warning": "Цей виклик уже повторювався. Перевір результат і продовжуй іншим способом, а не повторюй."}
                 msgs.append(ChatMessage("tool", json.dumps(out, ensure_ascii=False)[:12000],
                                         tool_call_id=tc.get("id", ""), name=name))
             if final:
@@ -217,6 +228,10 @@ class MainAgent:
                     "timed_out": r.timed_out, "truncated": r.truncated}
         if name == "computer_list_windows":
             return {"windows": await self.computer.list_windows()}
+        if name == "computer_focus_window":
+            return await self.computer.focus_window(str(args["title_substring"]))
+        if name == "computer_foreground":
+            return await self.computer.foreground()
         if name == "computer_click":
             return await self.computer.click(int(args["x"]), int(args["y"]),
                                              button=args.get("button", "left"),

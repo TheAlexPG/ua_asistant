@@ -69,6 +69,31 @@ class ComputerUse:
             return win.element_info.element.tag if hasattr(win, "element_info") else str(win)
         return await asyncio.to_thread(_read)
 
+    async def focus_window(self, title_substring: str) -> dict:
+        """Focus an existing window by title substring (semantic, no coords).
+        Matches case-insensitively in Python, so locale titles like
+        'Untitled - Notepad' vs 'Блокнот' both work."""
+        self._guard()
+
+        def _focus():
+            pywinauto = _require("pywinauto")
+            needle = title_substring.lower()
+            for win in pywinauto.Desktop(backend="uia").windows():
+                try:
+                    if needle in win.window_text().lower():
+                        win.set_focus()
+                        return win.window_text()
+                except Exception:
+                    continue
+            raise RuntimeError(f"no window containing {title_substring!r}")
+        title = await asyncio.to_thread(_focus)
+        return {"action": "focus_window", "title": title}
+
+    async def foreground(self) -> dict:
+        self._guard()
+        state = await asyncio.to_thread(get_desktop_state)
+        return {"app": state.app, "title": state.title, "cursor": state.cursor}
+
     # -- actions ---------------------------------------------------------
     async def click(self, x: int, y: int, *, button: str = "left", double: bool = False) -> dict:
         self._guard()
@@ -88,12 +113,19 @@ class ComputerUse:
         return {"action": "move_mouse", "x": x, "y": y}
 
     async def type_text(self, text: str, *, interval: float = 0.01) -> dict:
+        """Type text. Non-ASCII (Ukrainian) goes through the clipboard +
+        Ctrl+V — pyautogui.typewrite cannot produce Cyrillic."""
         self._guard()
 
         def _type():
-            _require("pyautogui").typewrite(text, interval=interval)
+            if text.isascii():
+                _require("pyautogui").typewrite(text, interval=interval)
+            else:
+                pyperclip = _require("pyperclip")
+                pyperclip.copy(text)
+                _require("pyautogui").hotkey("ctrl", "v")
         await asyncio.to_thread(_type)
-        return {"action": "type_text", "chars": len(text)}
+        return {"action": "type_text", "chars": len(text), "method": "paste" if not text.isascii() else "typewrite"}
 
     async def press_hotkey(self, *keys: str) -> dict:
         self._guard()
@@ -117,6 +149,14 @@ class ComputerUse:
 COMPUTER_TOOLS = [
     {"type": "function", "function": {
         "name": "computer_list_windows", "description": "Список відкритих вікон.",
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
+        "name": "computer_focus_window",
+        "description": "Зробити активним існуюче вікно за частиною заголовка, напр. 'Блокнот' або 'notepad'. Використовуй замість Win+R, коли вікно вже відкрито.",
+        "parameters": {"type": "object", "properties": {
+            "title_substring": {"type": "string"}}, "required": ["title_substring"]}}},
+    {"type": "function", "function": {
+        "name": "computer_foreground", "description": "Яке вікно зараз активне і де курсор.",
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
         "name": "computer_click", "description": "Клік миші за координатами свіжого скриншоту.",

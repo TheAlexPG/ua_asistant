@@ -74,6 +74,7 @@ class App:
         # Voice Agent observe the new frame (latest-frame-wins, never
         # pre-empting a foreground conversation).
         self.bus.subscribe(EventType.SCREEN_CHANGED, self._on_screen_changed)
+        self.hotkeys = None  # created in start() (needs the running loop)
 
     async def _on_screen_changed(self, ev: Event) -> None:
         self.voice.background_observe()
@@ -104,6 +105,35 @@ class App:
             await self.capturer.start()
         # Warm the TTS frontend in the background; first reply stays fast.
         asyncio.create_task(self._warm_tts())
+        self._register_hotkeys()
+
+    def _register_hotkeys(self) -> None:
+        try:
+            from .hotkeys import HotkeyManager
+            hk = HotkeyManager(asyncio.get_running_loop())
+            hk.register(self.cfg["safety"].get("pause_vision_hotkey", "Ctrl+Shift+V"),
+                        self._toggle_vision)
+            hk.register(self.cfg["safety"].get("emergency_stop_hotkey", "Ctrl+Shift+Q"),
+                        self._emergency_stop)
+            self.hotkeys = hk
+            print("[vox] hotkeys registered: Ctrl+Shift+V vision, Ctrl+Shift+Q stop")
+        except Exception as exc:
+            print(f"[vox] hotkeys unavailable: {exc!r}")
+
+    async def _toggle_vision(self) -> None:
+        if self.broker.enabled:
+            await self.capturer.stop()
+        else:
+            await self.capturer.start()
+
+    async def _emergency_stop(self) -> None:
+        """Emergency stop: silence, freeze computer use, cancel last task."""
+        self.controller.stop_speaking()
+        self.main.computer.stopped = True
+        if self._last_task_id:
+            self.main.cancel(self._last_task_id)
+        await self.bus.publish(Event(EventType.STATE_CHANGED, data={"state": "STOPPED"}))
+        print("[vox] EMERGENCY STOP")
 
     async def _warm_tts(self) -> None:
         try:
@@ -269,6 +299,10 @@ def create_app(cfg: dict | None = None) -> FastAPI:
     async def cancel_task(body: CancelIn):
         app_state.main.cancel(body.task_id)
         return {"cancelled": body.task_id}
+
+    @api.get("/api/history")
+    async def history(limit: int = 50):
+        return app_state.memory.recent(limit)
 
     @api.get("/api/preview/latest")
     async def preview_latest():

@@ -19,9 +19,25 @@ VOICE_SYSTEM = """Ти — Vox, голосовий асистент корист
 Ти працюєш тільки на цьому комп'ютері: екран, програми, команди, файли. Не обіцяй телефон, повідомлення, дзвінки чи інші пристрої.
 Якщо бачиш зображення — описуй тільки те, що реально видно. Якщо чогось не видно — скажи чесно.
 Складні технічні задачі, дії на комп'ютері й довгі перевірки — делегуй через DELEGATE.
+Ніколи не називай числа системних показників (пам'ять, температура, процесор, диск, швидкість) з голови — це завжди DELEGATE.
 Ніколи не кажи, що щось виконав, поки не отримав підтвердження.
 Коли користувач каже «угу/ага/так» — це підтвердження, просто продовжуй.
 """
+
+# Deterministic delegation triggers: system metrics and computer actions
+# must NEVER be answered from the Voice Agent's own knowledge (it
+# hallucinates numbers). These patterns force the Main Agent path.
+ACTION_HINTS = (
+    "відкрий", "запусти", "натисни", "напиши", "виконай", "скопіюй",
+    "перемісти", "видали", "встанови", "закрий", "зупини", "перевір скільки",
+    "скільки вільної", "скільки пам'яті", "скільки оперативної", "скільки відео",
+    "відеопам'ять", "оперативна пам'ять", "nvidia-smi", "процесор", "диск",
+    "блокнот", "notepad", "термінал", "команд", "процес", "запустити",
+    "скриншот", "зроби скрин", "файл", "папк", "браузер", "перейди на",
+    "встанови", "завантаж", "очисти", "запусти", "python", "git ",
+    "wifi", "вай-фай", "яскравість", "звук", "гучність", "температура",
+    "gpu", "cpu", "ram", "vram",
+)
 
 # Triggers that almost always need a fresh visual look.
 VISUAL_HINTS = ("бачиш", "екран", "кнопк", "це", "ось", "тут", "курсор", "помилк",
@@ -65,6 +81,29 @@ class VoiceAgent:
         low = text.lower()
         return any(h in low for h in VISUAL_HINTS)
 
+    def _needs_main(self, text: str) -> bool:
+        """System metrics / computer actions must go to the Main Agent."""
+        low = text.lower()
+        return any(h in low for h in ACTION_HINTS)
+
+    async def _delegate_forced(self, text: str) -> VoiceResult:
+        """Deterministic delegation: ask the LLM only for a short spoken
+        acknowledgment; the task itself is built from the utterance, so
+        a hallucinated number or a missing DELEGATE can never leak."""
+        try:
+            res = await self.client.chat(
+                [ChatMessage("system", self.system),
+                 ChatMessage("user", f"Користувач просить: {text}\n"
+                                      "Коротко підтвердь, що перевіряєш/виконуєш. 1 речення.")],
+                temperature=0.5, max_tokens=80)
+            speech = res.text.strip().split("\n")[0] or "Ага, зараз перевірю."
+        except Exception:
+            speech = "Ага, зараз перевірю."
+        self.history.append(ChatMessage("user", text))
+        self.history.append(ChatMessage("assistant", speech))
+        return VoiceResult(text=speech, delegated={"goal": text, "priority": "normal"},
+                           visual=False)
+
     async def _gather_images(self, text: str):
         """Latest frame + cursor crop when the question is cursor-grounded."""
         frame = await self.broker.get_latest()
@@ -80,6 +119,9 @@ class VoiceAgent:
 
     async def respond(self, text: str, *, utterance_mono: float | None = None) -> VoiceResult:
         """Handle one user utterance. Runs on the foreground scheduler lane."""
+        if self._needs_main(text):
+            return await self.scheduler.run_foreground(lambda: self._delegate_forced(text))
+
         async def _run() -> VoiceResult:
             visual = self.broker.enabled and self._looks_visual(text)
             images, frame_ids = ([], []) if not visual else await self._gather_images(text)

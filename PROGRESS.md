@@ -38,6 +38,17 @@
 - [x] End-to-end spoken reply verified in-process (Qwen → Holos →
       playback), state stays ASSISTANT_SPEAKING until drained.
 
+## Done (polish)
+
+- [x] Delegation routing: system metrics / computer actions force the
+      Main Agent deterministically (no hallucinated numbers).
+- [x] Computer Use tools verified directly: focus_window (Python title
+      match), Cyrillic paste typing, list_windows (33 windows), foreground.
+- [x] Global hotkeys (Ctrl+Shift+V vision, Ctrl+Shift+Q emergency stop)
+      via RegisterHotKey; pywebview desktop shell; /api/history.
+- [ ] Main Agent desktop-task reliability: model often skips
+      focus_window — consultation in progress; workflow prompt added.
+
 ## Not yet done
 
 - [ ] Live mic test (needs user speaking into a real microphone).

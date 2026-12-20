@@ -22,6 +22,7 @@ from .agents.main_agent import MainAgent
 from .agents.voice_agent import VoiceAgent
 from .audio.asr import FasterWhisperASR
 from .audio.player import AudioPlayer
+from .audio.tts import HolosTTSEngine
 from .audio.vad import make_vad
 from .config import ROOT, load_config, resolve
 from .conversation import ConversationController
@@ -57,8 +58,11 @@ class App:
                               max_steps=cfg["main_agent"].get("max_steps", 12),
                               timeout_s=cfg["main_agent"].get("timeout_s", 600))
         self.memory = Memory(resolve("data/vox.db"))
+        self.tts = HolosTTSEngine(speed=cfg["audio"]["tts"].get("speed", 1.0))
+        self.player = AudioPlayer()
         self.controller = ConversationController(
-            self.voice, self.main, self.bus, self.memory, metrics=self.metrics)
+            self.voice, self.main, self.bus, self.memory,
+            tts=self.tts, player=self.player, metrics=self.metrics)
         self.capturer = ScreenCapturer(self.broker, CaptureConfig(
             monitor=cfg["vision"]["monitor"], fps=cfg["vision"]["capture_fps"]))
         self._ws_clients: set[WebSocket] = set()
@@ -91,6 +95,15 @@ class App:
                 print(f"[vox] voice agent unavailable: {exc!r} — Basalt-only mode")
         if self.cfg["vision"].get("enabled"):
             await self.capturer.start()
+        # Warm the TTS frontend in the background; first reply stays fast.
+        asyncio.create_task(self._warm_tts())
+
+    async def _warm_tts(self) -> None:
+        try:
+            await self.tts.warmup()
+            print("[vox] HolosTTS ready")
+        except Exception as exc:
+            print(f"[vox] TTS warmup failed: {exc!r} — text-only mode")
 
     async def shutdown(self) -> None:
         await self.capturer.stop()

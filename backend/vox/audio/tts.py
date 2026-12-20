@@ -55,19 +55,54 @@ class PiperTTS(TTSEngine):
 
 
 class HolosTTSEngine(TTSEngine):
-    """Primary Ukrainian TTS. Imported lazily; enabled once the engine
-    repo is vendored into models/holos and verified (see DECISIONS.md)."""
+    """Primary Ukrainian TTS: holos-tts-onnx (CUDA) with the
+    ukrainian-word-stress → ipa-uk frontend. Model auto-downloads from
+    HF on first use, then works offline. Sample rate 24000 Hz."""
 
     name = "holos"
 
-    def __init__(self, model_dir: str | Path = "models/holos"):
-        self.model_dir = Path(model_dir)
+    def __init__(self, model: str = "patriotyk/HolosTTS/onnx",
+                 voice: str | None = None, speed: float = 1.0):
+        self.model, self.voice, self.speed = model, voice, speed
+        self._tts = None
+        self._stress = None
+        self.sample_rate = 24000
+
+    def _load(self):
+        if self._tts is None:
+            import onnxruntime as ort
+            from holos_onnx import HolosTTS
+            from ukrainian_word_stress import Stressifier
+            # Stanza checkpoints predate PyTorch 2.6's weights_only=True
+            # default. They are trusted downloads from the Stanza CDN.
+            import torch
+            _orig_load = torch.load
+            torch.load = lambda *a, **k: _orig_load(*a, **{**k, "weights_only": False})
+            providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider")
+                         if p in ort.get_available_providers()]
+            self._tts = HolosTTS(self.model, providers=providers)
+            self._stress = Stressifier()
+        return self._tts, self._stress
 
     async def warmup(self) -> None:
-        if not self.model_dir.exists():
-            raise RuntimeError(
-                "HolosTTS models not installed — see docs/TTS_SETUP.md "
-                "(adapter pending research; use Piper fallback meanwhile)")
+        import asyncio
+        await asyncio.to_thread(self._load)
+        # First stressify() call builds the Stanza pipeline (~7 s);
+        # amortize it at startup instead of on the first spoken reply.
+        await asyncio.to_thread(self._phonemes, "Привіт")
+
+    def _phonemes(self, text: str) -> str:
+        from ipa_uk import ipa
+        _, stress = self._load()
+        return ipa(stress(text))
 
     async def synthesize(self, text: str):
-        raise RuntimeError("HolosTTS adapter not yet enabled — see docs/TTS_SETUP.md")
+        import asyncio
+        tts, _ = self._load()
+        phonemes = await asyncio.to_thread(self._phonemes, text)
+
+        def _gen():
+            return tts.generate(phonemes, voice=self.voice, speed=self.speed)
+
+        audio = await asyncio.to_thread(_gen)
+        yield (np.asarray(audio, dtype=np.float32).reshape(-1), self.sample_rate)

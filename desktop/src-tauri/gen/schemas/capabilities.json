@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"VOX main window permissions","local":true,"windows":["main"],"permissions":["core:default","core:window:default","updater:default","process:default"]}}

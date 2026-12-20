@@ -1,0 +1,52 @@
+name: Release VOX
+
+# Tag a release:  git tag v0.1.0 && git push origin v0.1.0
+# Builds the NSIS installer on Windows, signs it, and publishes a
+# draft GitHub Release with latest.json for tauri-plugin-updater.
+# Required repo secrets: TAURI_SIGNING_PRIVATE_KEY,
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (see desktop/README.md).
+# NOTE: the current shell spawns the Python backend from a repo
+# checkout (.venv). Bundling the backend as a PyInstaller sidecar
+# (externalBin) is the next step before public distribution.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python deps (for a future sidecar build)
+        run: python -m pip install -r requirements.txt
+      - name: Install desktop deps
+        working-directory: desktop
+        run: npm install
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: "VOX ${{ github.ref_name }}"
+          releaseBody: |
+            VOX — local Ukrainian voice AI assistant.
+
+            **Alpha:** the installer currently expects a repo checkout
+            with `.venv` (see README). Update channel is wired via
+            tauri-plugin-updater (latest.json on GitHub Releases).
+          releaseDraft: true
+          prerelease: true

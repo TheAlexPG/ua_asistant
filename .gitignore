@@ -11,3 +11,10 @@ data/
 dist/
 build/
 node_modules/
+
+# Tauri desktop shell
+node_modules/
+desktop/node_modules/
+desktop/src-tauri/target/
+desktop/.tauri/
+*.key

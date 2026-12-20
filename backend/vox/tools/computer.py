@@ -152,7 +152,7 @@ COMPUTER_TOOLS = [
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
         "name": "computer_focus_window",
-        "description": "Зробити активним існуюче вікно за частиною заголовка, напр. 'Блокнот' або 'notepad'. Використовуй замість Win+R, коли вікно вже відкрито.",
+        "description": "Якщо вікно є у результаті computer_list_windows — ВИКОРИСТОВУЙ ЦЕ ПЕРШИМ. Ніколи не використовуй Win, Win+R чи пошук Start для вікна, яке вже у списку. Аргумент — точна підрядка заголовка з результату списку.",
         "parameters": {"type": "object", "properties": {
             "title_substring": {"type": "string"}}, "required": ["title_substring"]}}},
     {"type": "function", "function": {
@@ -165,7 +165,7 @@ COMPUTER_TOOLS = [
             "button": {"type": "string", "enum": ["left", "right"]},
             "double": {"type": "boolean"}}, "required": ["x", "y"]}}},
     {"type": "function", "function": {
-        "name": "computer_type", "description": "Надрукувати текст у активне вікно.",
+        "name": "computer_type", "description": "Тільки після підтвердженого фокусу. Вводити текст точно, символ у символ, без перекладу.",
         "parameters": {"type": "object", "properties": {
             "text": {"type": "string"}}, "required": ["text"]}}},
     {"type": "function", "function": {

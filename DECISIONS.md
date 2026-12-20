@@ -40,5 +40,13 @@ Community sherpa-onnx ONNX exports (fp32 + int8) are unvalidated
 `onnx-asr` base v3 or faster-whisper meanwhile. No streaming ASR for
 uk Parakeet exists on Windows — design is VAD-segment → offline decode.
 
+## D-008 Main Agent tool use: one call per turn, keep xhigh
+Glimmer repeatedly burned steps on Win+R/Start loops for desktop tasks.
+Per external consultation, the fix is: one tool call per turn (enforced
+in code), an `Observed:` / `Next:` preamble, prescriptive tool
+descriptions, and a single canonical few-shot example. `reasoning_effort`
+stays `xhigh` (TZ §7.1 forbids silent downgrades); temperature 0.1.
+Result: Notepad scenario now completes in 4 steps, verified.
+
 ## D-007 Port 8766
 8765 was already bound by the user's own `http.server`. VOX uses 8766.

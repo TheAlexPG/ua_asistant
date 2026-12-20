@@ -49,7 +49,7 @@ SHELL_TOOL = {
     "type": "function",
     "function": {
         "name": "run_powershell",
-        "description": "Виконати PowerShell-команду на цьому комп'ютері. Повертає stdout, stderr і код виходу.",
+        "description": "Виконати PowerShell-команду. Для запуску програми — ТІЛЬКИ якщо computer_list_windows показує, що її немає. Наступний виклик має бути computer_list_windows (перевірка). Повертає stdout, stderr і код виходу.",
         "parameters": {
             "type": "object",
             "properties": {

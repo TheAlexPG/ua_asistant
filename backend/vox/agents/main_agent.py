@@ -15,20 +15,29 @@ from ..tools.computer import COMPUTER_TOOLS, ComputerUse, get_desktop_state
 from ..tools.shell import SHELL_TOOL, run_powershell
 from ..vision.broker import VisualBroker
 
-MAIN_SYSTEM = """Ти — головний агент Vox. Виконуєш завдання користувача на цьому комп'ютері.
-Використовуй інструменти. Перед кожною дією на десктопі отримуй свіжий стан і скриншот.
-Після дій перевіряй результат. Якщо бачиш зображення — аналізуй саме пікселі, а не описи.
+MAIN_SYSTEM = """Ти — десктопний агент Vox. Виконуєш завдання користувача на цьому комп'ютері.
+ОДИН виклик інструмента за хід. Спочатку напиши рівно два рядки:
+Observed: <один рядок, тільки з останнього результату інструмента>
+Next: <одна дія>
+Потім — один виклик інструмента. Без пачок, без довгих роздумів у тексті.
+Робочий процес для десктопу:
+1. CHECK: computer_list_windows.
+2. Якщо цільове вікно вже у списку → FOCUS: computer_focus_window з точною підрядкою заголовка з результату. НЕ Win, НЕ Win+R, НЕ пошук Start.
+3. Якщо відсутнє → LAUNCH один раз через run_powershell (напр. Start-Process notepad), потім знову CHECK. Ніколи не запускай двічі.
+4. ACT: після фокусу — computer_type точним текстом, символ у символ, без перекладу.
+5. VERIFY: computer_foreground. Якщо цільове вікно активне — повертай фінальний JSON і зупиняйся.
+Ніколи не повторюй запуск або послідовність клавіш. Якщо результат виглядає успішним — перевір його, а не пробуй інший спосіб.
+Якщо фокус не вдався — CHECK один раз і спробуй фокус ще раз з іншою підрядкою.
+Приклад:
+Observed: у списку є 'Untitled - Notepad'.
+Next: сфокусувати його.
+-> computer_focus_window('Notepad')
+Observed: Блокнот активний.
+Next: ввести точний текст.
+-> computer_type('привіт Алекс')
+Якщо бачиш зображення — аналізуй саме пікселі, а не описи.
 Заборонено: дії без підтвердження для руйнівних операцій, покупок і зовнішніх повідомлень.
-Не запускай тестові, демонстраційні чи непотрібні команди (Write-Output "test", Get-Date тощо).
-Після кожної дії уважно читай результат інструмента: якщо вікно вже відкрито або текст уже введений — НЕ повторюй дію, а продовжуй далі.
-Робочий процес для десктопу, СТРОГО:
-1. computer_list_windows — подивись, що вже відкрито.
-2. Якщо потрібне вікно вже є — computer_focus_window (НЕ Win+R, НЕ меню Start).
-3. computer_foreground — підтвердь, що саме воно активне.
-4. Тільки тепер computer_type / computer_click / computer_hotkey.
-5. Перевір результат (computer_foreground або свіжий список вікон) і повертай фінальний JSON.
-Приклад: завдання «напиши в Блокноті» → list_windows → Start-Process notepad (якщо немає) → focus_window "Notepad" → foreground → type "привіт Алекс" → фінальний JSON.
-Як тільки маєш потрібні дані й перевірив їх — одразу повертай фінальний JSON, не запускай зайвих кроків.
+Не запускай тестові команди (Write-Output "test", Get-Date тощо).
 Відповідай українською. Фінальний результат — структурований JSON:
 {"status":"success|failed|needs_input","summary":"...","verified":true|false,"evidence":[...]}"""
 
@@ -121,7 +130,7 @@ class MainAgent:
                 return
             try:
                 res = await self.client.chat(
-                    msgs, temperature=0.2, max_tokens=4096,
+                    msgs, temperature=0.1, max_tokens=4096,
                     tools=[SHELL_TOOL] + COMPUTER_TOOLS,
                     extra=self.client.with_reasoning("xhigh"))
             except Exception as exc:
@@ -129,6 +138,10 @@ class MainAgent:
                                              data={"task_id": task.id, "error": str(exc)}, task_id=task.id))
                 raise
             normalized = self._normalize_tool_calls(res)
+            if len(normalized) > 1:
+                # One tool call per turn (consultation): the model must
+                # observe the result before acting again.
+                normalized = normalized[:1]
             if normalized:
                 # Basalt requires tool_calls on the assistant message that
                 # precedes tool results; content may be empty.

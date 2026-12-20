@@ -46,8 +46,9 @@
       match), Cyrillic paste typing, list_windows (33 windows), foreground.
 - [x] Global hotkeys (Ctrl+Shift+V vision, Ctrl+Shift+Q emergency stop)
       via RegisterHotKey; pywebview desktop shell; /api/history.
-- [ ] Main Agent desktop-task reliability: model often skips
-      focus_window — consultation in progress; workflow prompt added.
+- [x] Main Agent desktop-task reliability: one-call-per-turn +
+      Observed:/Next: + prescriptive tools (per consultation).
+      Notepad scenario: 4 steps, verified success.
 
 ## Not yet done
 

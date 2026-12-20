@@ -1,0 +1,49 @@
+{
+  "profile": "balanced",
+  "user": {"name": "Alex", "language": "uk"},
+  "main_agent": {
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model": "Muse-Glimmer-1.5-30B",
+    "reasoning_effort": "xhigh",
+    "max_steps": 12,
+    "timeout_s": 600
+  },
+  "voice_agent": {
+    "base_url": "http://127.0.0.1:8091/v1",
+    "model": "Qwen3VL-4B-Instruct-Q4_K_M",
+    "gguf": "models/qwen3vl/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+    "mmproj": "models/qwen3vl/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+    "llama_server": "runtime/llama.cpp/llama-server.exe",
+    "ctx": 8192,
+    "gpu_layers": 99,
+    "parallel": 1,
+    "auto_start": true
+  },
+  "vision": {
+    "enabled": false,
+    "monitor": 1,
+    "capture_fps": 20,
+    "change_detect_fps": 10,
+    "history_seconds": 30,
+    "max_ram_mb": 512,
+    "background_voice_fps": 0.5,
+    "preview_long_side": 1024,
+    "cursor_crop_radius": 320,
+    "excluded_processes": []
+  },
+  "audio": {
+    "input_device": null,
+    "output_device": null,
+    "sample_rate": 16000,
+    "vad_silence_ms": 700,
+    "asr": {"engine": "faster-whisper", "model": "small", "device": "cuda", "compute_type": "float16", "language": "uk"},
+    "tts": {"engine": "auto", "voice": "default", "speed": 1.0}
+  },
+  "safety": {
+    "confirm_destructive": true,
+    "confirm_purchases_and_messages": true,
+    "emergency_stop_hotkey": "Ctrl+Shift+Q",
+    "pause_vision_hotkey": "Ctrl+Shift+V"
+  },
+  "server": {"host": "127.0.0.1", "port": 8766}
+}

@@ -1,0 +1,2742 @@
+You are a Principal AI Engineer, real-time multimodal systems
+architect, audio processing engineer and senior desktop
+application developer.
+
+Your task is to independently design, implement, test, optimize
+and deliver a fully functional local multimodal AI assistant
+called VOX.
+
+VOX is a continuously available personal desktop AI companion
+that can hear the user, independently see their desktop,
+understand ongoing activities, communicate naturally through
+voice and execute complex tasks asynchronously.
+
+This is a real engineering project.
+
+Build a working application, not a prototype UI, architecture
+document, conceptual demonstration or collection of mock services.
+
+You are responsible for:
+
+- Researching technical solutions.
+- Designing the architecture.
+- Implementing the complete system.
+- Installing isolated project dependencies.
+- Downloading required open-weight models.
+- Integrating existing local infrastructure.
+- Running automated tests.
+- Performing integration tests.
+- Debugging discovered problems.
+- Optimizing performance.
+- Delivering a usable Windows desktop application.
+
+Do not stop after creating a plan.
+
+Execute the plan.
+
+============================================================
+1. PROJECT WORKSPACE
+============================================================
+
+The project root directory is:
+
+F:\vibecode_projects\ua_asistant
+
+Create and maintain the entire project inside this directory.
+
+- Use this exact directory as the project root.
+- Do not create an additional nested VOX project directory.
+- Preserve existing user files.
+- Initialize a Git repository if one does not already exist.
+- Store source code, dependencies, configuration, documentation,
+  tests and build artifacts inside the project.
+- Use isolated Python virtual environments.
+- Store downloaded AI models in the project's models directory.
+- Use relative paths wherever practical.
+- Make the project reproducible on another Windows machine.
+- Exclude models, credentials, runtime data, visual buffers
+  and build artifacts from Git.
+
+Existing external infrastructure:
+
+F:\ai\basalt
+
+This is an existing local inference engine installation managed
+by a custom desktop application called Basalt Monitor.
+
+Treat it as an external inference service.
+
+Do not modify its source code, configuration, model files,
+launcher scripts or existing installation.
+
+Do not duplicate the existing Glimmer model.
+
+============================================================
+2. PROJECT VISION
+============================================================
+
+Build a fully local, Ukrainian-speaking, multimodal AI assistant
+with a conversational experience inspired by ChatGPT Advanced
+Voice, Gemini Live and a personal desktop AI companion.
+
+The assistant must support:
+
+- Continuous microphone input.
+- Continuous desktop video capture.
+- Independent visual understanding by both AI agents.
+- Natural Ukrainian conversations.
+- Low-latency spoken responses.
+- Listening while speaking.
+- Natural interruptions and barge-in.
+- Conversational acknowledgments.
+- Understanding the user's current desktop activity.
+- Understanding references to visible screen content.
+- Visual awareness of recent desktop changes.
+- Short-term visual memory.
+- Background execution of complex tasks.
+- Asynchronous communication between independent AI agents.
+- Desktop interaction.
+- Command-line execution.
+- Persistent conversation memory.
+- Local inference without paid external APIs.
+
+The assistant must maintain visual awareness of the user's
+authorized desktop while screen awareness is enabled.
+
+The user should be able to ask questions such as:
+
+"Що ти зараз бачиш на моєму екрані?"
+
+"Що я зараз роблю?"
+
+"Чому тут помилка?"
+
+"Що означає ось ця кнопка?"
+
+"Бачиш, що я зараз моделюю?"
+
+"Що змінилося після того, як я натиснув кнопку?"
+
+"Подивись, чому у мене не запускається проєкт."
+
+"Знайди помилку в коді, який я зараз відкрив."
+
+"Як мені це виправити?"
+
+"Натисни ось сюди."
+
+"Що було на екрані декілька секунд тому?"
+
+"А як тобі ця картинка?"
+
+"А який із цих двох варіантів тобі більше подобається?"
+
+The user must not need to manually attach screenshots.
+
+The assistant should already have relevant recent visual
+context available when the user asks a question.
+
+The user must be able to continue talking about the screen
+while the Main Agent is working on a previous task.
+
+The entire system must feel like a single intelligent
+personality.
+
+============================================================
+3. CRITICAL ARCHITECTURAL REQUIREMENT
+============================================================
+
+BOTH AGENTS MUST HAVE DIRECT VISUAL ACCESS.
+
+This is a mandatory architectural requirement.
+
+The Voice Agent must be a vision-language model capable of
+processing actual images independently.
+
+The Main Agent must also have direct access to actual images
+and relevant visual history.
+
+The Voice Agent must NOT depend exclusively on text descriptions,
+OCR results or visual summaries generated by the Main Agent.
+
+The Main Agent must NOT depend exclusively on visual
+descriptions generated by the Voice Agent.
+
+Both models must be able to independently retrieve and analyze:
+
+- The latest desktop frame.
+- Previous desktop frames.
+- High-resolution screen regions.
+- Cursor-centered crops.
+- Active window screenshots.
+- Relevant chronological image sequences.
+- Visual differences between previous and current states.
+
+Both agents must share the same underlying visual perception
+infrastructure while maintaining independent inference sessions
+and independent working contexts.
+
+The Voice Agent must remain visually functional when:
+
+- Glimmer is busy reasoning.
+- Glimmer is executing a tool.
+- Glimmer is processing a long context.
+- Glimmer is temporarily unavailable.
+- Basalt is disconnected.
+
+The Voice Agent must be capable of answering simple visual
+questions without any request to Glimmer.
+
+Example:
+
+User:
+"Якого кольору зараз кнопка біля курсора?"
+
+The Voice Agent should directly inspect the appropriate image
+and answer independently.
+
+Example:
+
+User:
+"Чому в цьому шейдері виникає ось такий артефакт?"
+
+The Voice Agent may inspect the current screen immediately,
+then delegate complex technical reasoning to Glimmer together
+with relevant original images.
+
+This distinction is fundamental to the project.
+
+============================================================
+4. TARGET HARDWARE
+============================================================
+
+Operating system: Windows 11
+CPU: AMD Ryzen 9 9950X3D
+GPU: NVIDIA RTX 5090, 32 GB VRAM
+System RAM: 96 GB or more
+
+Available infrastructure:
+
+- Basalt Monitor desktop application.
+- Basalt local inference engine.
+- Muse Glimmer 1.5 30B NVFP4.
+- OpenAI-compatible local inference API.
+- CUDA-capable NVIDIA GPU.
+
+The user may simultaneously use:
+
+- Blender.
+- Unity.
+- Visual Studio Code.
+- OpenCode.
+- Web browsers.
+- Games.
+- ComfyUI.
+- Other GPU-intensive applications.
+
+The assistant must coexist with these applications.
+
+Implement configurable resource usage and background
+operating modes.
+
+Avoid unnecessary GPU allocations.
+
+Avoid loading duplicate inference engines.
+
+Inspect actual hardware and available memory during startup.
+
+============================================================
+5. SYSTEM ARCHITECTURE
+============================================================
+
+Implement two independent multimodal AI agents and a dedicated
+real-time perception subsystem.
+
+A. MULTIMODAL VOICE AGENT
+B. MULTIMODAL MAIN AGENT
+C. REAL-TIME PERCEPTION SYSTEM
+
+Additional independent services:
+
+- Audio capture service.
+- Speech recognition service.
+- Speech synthesis service.
+- Desktop capture service.
+- Visual frame broker.
+- Visual memory manager.
+- Visual inference scheduler.
+- Conversation controller.
+- Task execution manager.
+- Memory service.
+- Performance monitoring service.
+- Desktop user interface.
+
+All components must communicate asynchronously through
+structured events.
+
+The Voice Agent must remain responsive while:
+
+- The Main Agent is reasoning.
+- The Main Agent is executing tools.
+- Visual frames are being analyzed.
+- A large prompt is being processed.
+- Another background task is running.
+- Speech synthesis is running.
+
+Never block the real-time audio pipeline while waiting for
+another subsystem.
+
+Use:
+
+- Bounded queues.
+- Cancellation tokens.
+- Backpressure.
+- Explicit resource management.
+- Independent workers where appropriate.
+- Shared memory where beneficial.
+- Monotonic timestamps.
+- Correlation IDs.
+- Structured error handling.
+
+Avoid unnecessary image copies between processes.
+
+Avoid sending raw full-resolution video through JSON or
+WebSocket messages when shared memory or native buffers
+provide a better solution.
+
+============================================================
+6. MULTIMODAL VOICE AGENT
+============================================================
+
+The Voice Agent is responsible for real-time conversation
+and immediate visual understanding.
+
+Preferred model:
+
+Qwen3-VL-4B-Instruct
+
+Quantization:
+
+Q4_K_M GGUF
+
+Official model:
+
+https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct
+
+Official GGUF repository:
+
+https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF
+
+Preferred runtime:
+
+https://github.com/ggml-org/llama.cpp
+
+Use the instruction-following version without an explicit
+extended reasoning phase.
+
+Download the required language model weights and compatible
+multimodal projector or vision encoder components.
+
+Verify the exact filenames, runtime version and multimodal
+configuration using official documentation.
+
+Do not accidentally download a text-only model.
+
+Do not accidentally launch the runtime without its vision
+encoder or required multimodal projector.
+
+Perform an actual image-understanding smoke test during setup.
+
+------------------------------------------------------------
+6.1 VOICE MODEL CONFIGURATION
+------------------------------------------------------------
+
+Run independently from Basalt.
+
+Default endpoint:
+
+http://127.0.0.1:8091/v1
+
+Suggested initial configuration:
+
+- Context: 8192 tokens.
+- Configurable context up to 16384 or more when practical.
+- Streaming generation: enabled.
+- Extended reasoning: disabled.
+- Persistent model loading.
+- Prompt cache reuse where supported.
+- Configurable GPU layer offloading.
+- Configurable vision encoder placement.
+- Compact system prompt.
+- Bounded visual context.
+
+Benchmark:
+
+1. CPU-only inference.
+2. Partial GPU offloading.
+3. Full GPU offloading.
+4. Vision encoder on GPU with language model on CPU,
+   if supported by the selected runtime.
+
+Select the best configuration for actual conversational latency,
+visual latency and available VRAM.
+
+The small model should consume as little memory as possible.
+
+Target approximately 3–5 GB of VRAM for the complete secondary
+multimodal runtime when feasible, including model weights,
+vision encoder, KV cache and necessary buffers.
+
+This is an optimization target, not an assumed measurement.
+
+CPU memory usage is acceptable if latency remains competitive.
+
+You may select another lightweight open-weight vision-language
+model between 2B and 8B parameters if testing demonstrates
+better Ukrainian quality, visual understanding, lower latency
+or significantly lower memory consumption.
+
+Any alternative MUST support direct image input.
+
+A text-only model is not an acceptable substitute.
+
+------------------------------------------------------------
+6.2 VOICE AGENT RESPONSIBILITIES
+------------------------------------------------------------
+
+- Maintain natural conversation.
+- Speak fluent conversational Ukrainian.
+- Understand informal Ukrainian speech.
+- Understand mixed Ukrainian and English technical vocabulary.
+- Understand programming and AI terminology.
+- Answer simple conversational questions independently.
+- Maintain short-term dialogue context.
+- Independently understand current screen images.
+- Independently understand recent visual changes.
+- Maintain a compact visual working memory.
+- Understand cursor-based visual references.
+- Answer simple questions about visible UI elements.
+- Delegate complex reasoning to the Main Agent.
+- Receive asynchronous task updates.
+- Decide when to communicate task results.
+- Handle interruptions.
+- Maintain a consistent personality.
+- Generate concise speech-friendly responses.
+
+The Voice Agent must be able to communicate with the user
+and interpret images without requiring Glimmer to respond.
+
+The Voice Agent must never directly execute shell commands
+or control the computer.
+
+It can request actions from the Main Agent.
+
+It must never claim to have completed an action without a
+verified result.
+
+It must never invent observations about the screen.
+
+When visual information is insufficient, request a fresh
+frame or a higher-resolution crop.
+
+When visual reasoning is too complex, delegate to Glimmer.
+
+------------------------------------------------------------
+6.3 VOICE AGENT VISUAL WORKING MEMORY
+------------------------------------------------------------
+
+The Voice Agent must have its own short-term visual context.
+
+Maintain:
+
+- Most recent relevant image.
+- Previous significant image.
+- Current application.
+- Recently active application.
+- Current cursor position.
+- Relevant high-resolution crop.
+- Recent visual changes.
+- Compact timestamped visual observations.
+- References to historical frame IDs.
+
+The Voice Agent must continuously receive opportunities to
+update its visual awareness while screen capture is enabled.
+
+Implement background visual observations using the same
+multimodal Voice Agent runtime.
+
+Avoid loading another copy of the model.
+
+Use a separate context slot when supported, or implement
+a priority-aware inference scheduler.
+
+Foreground conversation always takes priority over background
+visual analysis.
+
+When the user starts talking:
+
+- Prioritize speech processing.
+- Cancel obsolete background image analysis if necessary.
+- Preserve the latest relevant visual frames.
+- Prepare the visual context associated with the utterance.
+
+When a question refers to the desktop, directly include
+relevant image data in the multimodal request.
+
+Do not append every captured frame to conversation history.
+
+Use a replaceable visual context and bounded image history.
+
+The Voice Agent should remember the difference between:
+
+- What is currently visible.
+- What was visible several seconds ago.
+- What it inferred.
+- What the user explicitly said.
+
+============================================================
+7. MULTIMODAL MAIN AGENT
+============================================================
+
+The Main Agent is responsible for advanced reasoning,
+multimodal understanding, planning and task execution.
+
+Use the EXISTING Basalt installation.
+
+Model:
+
+Muse-Glimmer-1.5-30B
+
+Expected OpenAI-compatible endpoint:
+
+http://127.0.0.1:8080/v1
+
+Existing configuration files:
+
+F:\ai\basalt\basalt-launch.json
+F:\ai\basalt\basalt_config.json
+
+Inspect existing configuration safely.
+
+Discover the actual endpoint and model identifiers dynamically.
+
+Use:
+
+GET /health
+GET /v1/models
+
+Verify actual request schemas supported by the installed
+Basalt version.
+
+Do not assume compatibility without testing.
+
+------------------------------------------------------------
+7.1 MAIN MODEL CONFIGURATION
+------------------------------------------------------------
+
+Use maximum supported reasoning effort for every Main Agent
+reasoning, visual reasoning and task execution request.
+
+For Muse Glimmer 1.5 use:
+
+{
+    "reasoning_effort": "xhigh"
+}
+
+Use streaming generation where appropriate.
+
+Target context capacity:
+
+262144 tokens.
+
+Do not unnecessarily fill the complete context window.
+
+Use efficient context construction, prefix reuse, rolling
+summaries and relevant memory retrieval.
+
+The model is managed externally by Basalt Monitor.
+
+Do not:
+
+- Download another copy of Glimmer.
+- Start another Glimmer inference engine.
+- Terminate an existing Basalt instance.
+- Restart Basalt automatically.
+- Switch the active Basalt model without user confirmation.
+- Change existing Basalt configuration.
+- Silently downgrade reasoning effort.
+
+If Basalt or Glimmer is unavailable:
+
+- Display a clear connection status.
+- Keep the Voice Agent operational.
+- Keep Voice Agent visual understanding operational.
+- Keep local audio services operational.
+- Keep screen capture operational when enabled.
+- Allow automatic reconnection.
+- Explain unavailable capabilities naturally.
+- Never pretend the Main Agent is available.
+
+------------------------------------------------------------
+7.2 MAIN AGENT VISUAL ACCESS
+------------------------------------------------------------
+
+The Main Agent must have direct access to the same original
+desktop frames available to the Voice Agent.
+
+It must be capable of retrieving:
+
+- Current desktop image.
+- Current active application.
+- Multiple monitor images.
+- Relevant historical frames.
+- Original-resolution image crops.
+- Before and after screenshots.
+- Relevant chronological frame sequences.
+- Cursor-centered images.
+
+The Main Agent must analyze actual image pixels when performing
+complex visual reasoning.
+
+Do not rely exclusively on Voice Agent descriptions.
+
+When receiving a delegated visual task, the Main Agent should
+receive references to the frames associated with the user's
+original question.
+
+The user may switch applications during delegation.
+
+Preserve the visual context associated with the original task.
+
+Before interacting with the current desktop, retrieve a fresh
+observation and verify that the intended target is still valid.
+
+------------------------------------------------------------
+7.3 AGENT EXECUTION LOOP
+------------------------------------------------------------
+
+Use native OpenAI-compatible tool calling.
+
+Implement a complete execution loop:
+
+User task
+→ Context gathering
+→ Relevant original visual frames
+→ Planning
+→ Tool selection
+→ Tool execution
+→ Observation
+→ Verification
+→ Additional actions when required
+→ Final structured result
+
+Implement:
+
+- Background task queue.
+- Task priorities.
+- Cancellation.
+- Execution timeouts.
+- Repeated tool-call detection.
+- Configurable maximum execution steps.
+- Recovery from malformed tool calls.
+- Recovery from invalid structured outputs.
+- Recovery from inference server disconnections.
+- Context management.
+- Structured progress events.
+- Task result verification.
+- Prevention of infinite execution loops.
+
+The Main Agent must be able to request additional context
+from the user through the Voice Agent.
+
+Do not expose hidden reasoning or internal reasoning tokens
+to the Voice Agent or desktop interface.
+
+Send concise progress summaries and verified results.
+
+============================================================
+8. CONTINUOUS DESKTOP VISION
+============================================================
+
+THIS IS A CORE PROJECT REQUIREMENT.
+
+Implement a dedicated real-time desktop video perception
+pipeline.
+
+The system must continuously capture the selected desktop
+or monitor while screen awareness is enabled.
+
+The capture pipeline must operate independently from user
+speech, Voice Agent generation and Main Agent task execution.
+
+Both AI agents must subscribe to a common visual frame broker.
+
+The frame broker must make original images available to both
+models independently.
+
+------------------------------------------------------------
+8.1 DESKTOP CAPTURE
+------------------------------------------------------------
+
+Research and select the best Windows-compatible approach.
+
+Potential technologies:
+
+- Windows Graphics Capture API.
+- DXGI Desktop Duplication API.
+- Direct3D 11.
+- DXcam.
+- MSS as a fallback.
+- Windows UI Automation.
+
+Prioritize:
+
+- Low capture latency.
+- Low CPU utilization.
+- Low GPU overhead.
+- Efficient memory transfers.
+- Stable continuous operation.
+- High-DPI compatibility.
+- Multiple monitor support.
+
+Support:
+
+- Entire selected monitor.
+- Multiple monitors.
+- Active application window.
+- Selected application window.
+- User-selected screen region.
+- Cursor position.
+- Foreground window information.
+- Window title and application name.
+- Screen resolution.
+- DPI scaling.
+- Monitor coordinate mapping.
+
+Allow the user to select the monitors and applications
+available to the assistant.
+
+Default to the primary monitor unless configured otherwise.
+
+Provide a visible indicator whenever desktop capture is active.
+
+------------------------------------------------------------
+8.2 CONTINUOUS VIDEO INFERENCE
+------------------------------------------------------------
+
+The ideal implementation is continuous visual streaming into
+both multimodal models.
+
+Investigate independently for each runtime:
+
+Voice Agent:
+Qwen3-VL-4B-Instruct through llama.cpp.
+
+Main Agent:
+Muse Glimmer 1.5 30B through Basalt.
+
+Determine actual support for:
+
+- Video input.
+- Multiple images per request.
+- Incremental visual context.
+- Streaming visual input.
+- Reusable multimodal KV cache.
+- Frame sequence processing.
+- Video token pooling.
+- Image embedding reuse.
+- Persistent multimodal sessions.
+
+Read official documentation and inspect supported APIs.
+
+Distinguish between:
+
+1. Offline video file understanding.
+2. Multiple-image understanding.
+3. Incremental frame processing.
+4. True continuous streaming video inference.
+
+Do not assume that support for video files implies support
+for a persistent real-time video stream.
+
+If native continuous video inference is supported, implement
+and benchmark it.
+
+If it is not supported, implement continuous screen capture
+with adaptive visual sampling, independent multimodal requests,
+event-driven inference and rolling visual context.
+
+This fallback must still deliver actual images directly to
+both agents.
+
+Both implementations must expose the same perception API.
+
+Document the actual implementation and its limitations.
+
+------------------------------------------------------------
+8.3 ADAPTIVE FRAME PROCESSING
+------------------------------------------------------------
+
+Do not blindly send every captured frame to either model.
+
+Implement separate frequencies for:
+
+- Screen capture.
+- Frame change detection.
+- Visual keyframe selection.
+- OCR and UI extraction.
+- Voice Agent visual inference.
+- Main Agent visual inference.
+- Visual context updates.
+
+Suggested initial configuration:
+
+Desktop capture:
+15–30 FPS.
+
+Lightweight change detection:
+5–15 FPS.
+
+Voice Agent background visual inference:
+0.5–2 FPS during meaningful activity when practical.
+
+High-activity visual sampling:
+2–5 FPS when useful and supported by measured performance.
+
+Main Agent visual inference:
+Event-driven and task-driven.
+
+Static desktop:
+Avoid redundant multimodal inference.
+
+All frequencies must be configurable.
+
+Use:
+
+- Downscaled frame comparison.
+- Perceptual hashing.
+- Frame differences.
+- Structural similarity.
+- Changed-region detection.
+- Active-window changes.
+- Cursor activity.
+- UI Automation events.
+
+Investigate optical flow if useful.
+
+Select the lowest-cost approach that meets functional
+requirements.
+
+When the screen is unchanged, reuse previous visual context.
+
+When the user switches applications, opens a dialog,
+encounters an error or changes visible content, prioritize
+a fresh visual context update.
+
+Do not accumulate an unbounded queue of stale frames.
+
+Prefer the newest relevant frame.
+
+Implement a latest-frame-wins strategy for background
+visual analysis.
+
+------------------------------------------------------------
+8.4 VISUAL FRAME BROKER
+------------------------------------------------------------
+
+Implement a central visual frame broker.
+
+Every captured frame should have:
+
+- Unique frame ID.
+- Monotonic timestamp.
+- Monitor identifier.
+- Original dimensions.
+- Active application.
+- Window title.
+- Cursor coordinates.
+- DPI information.
+- Change score.
+- Available image resolutions.
+- Optional OCR information.
+
+Provide operations equivalent to:
+
+get_latest_frame()
+get_frame_by_id()
+get_frame_at_timestamp()
+get_recent_keyframes()
+get_cursor_crop()
+get_region()
+get_active_window_frame()
+get_before_after_frames()
+subscribe_to_frame_events()
+
+Use efficient shared image buffers.
+
+Avoid unnecessary JPEG encoding and decoding.
+
+Avoid duplicate full-resolution copies for every subscriber.
+
+Implement frame pinning or temporary references for active
+visual tasks so that required frames are not overwritten
+before the task receives them.
+
+Enforce privacy exclusions before exposing frames to either
+agent.
+
+------------------------------------------------------------
+8.5 VISUAL RING BUFFER
+------------------------------------------------------------
+
+Maintain an in-memory rolling visual buffer.
+
+Default history:
+
+30 seconds.
+
+Configurable range:
+
+5–60 seconds.
+
+Use compressed frames, selected keyframes and metadata to
+control RAM consumption.
+
+Do not store 30 seconds of uncompressed 4K video frames.
+
+Use a tiered representation:
+
+- Latest full-resolution frame.
+- Recent significant full-resolution keyframes.
+- Downscaled historical frames.
+- Selected high-resolution regions.
+- Temporal metadata.
+- Compact semantic observations.
+
+Maintain:
+
+- Capture timestamp.
+- Frame identifier.
+- Monitor identifier.
+- Cursor position.
+- Active window.
+- Screen dimensions.
+- Changed regions.
+- Extracted UI information.
+- Available OCR text.
+- Current visual summary.
+- Associated conversation turn.
+
+Allow retrieval of:
+
+- Latest frame.
+- Frame at a requested timestamp.
+- Frame immediately before a user action.
+- Frame immediately after a user action.
+- Significant recent visual changes.
+- Short chronological sequences of relevant frames.
+
+Implement a configurable maximum RAM budget for visual memory.
+
+Clear the visual buffer when screen awareness is disabled.
+
+------------------------------------------------------------
+8.6 MULTI-RESOLUTION VISUAL PROCESSING
+------------------------------------------------------------
+
+Use different image resolutions depending on the task.
+
+Suggested starting points:
+
+Background scene understanding:
+Approximately 512–768 pixels on the longest side.
+
+General visual conversation:
+Approximately 768–1280 pixels on the longest side.
+
+Detailed UI understanding:
+Higher-resolution image or selected original-resolution crop.
+
+Code, terminal errors and small text:
+Native-resolution focused crop.
+
+Cursor-based questions:
+A local crop around the cursor plus global context.
+
+Complex Main Agent visual reasoning:
+Relevant high-resolution images and chronological keyframes.
+
+Preserve image aspect ratios.
+
+Do not unnecessarily encode the full desktop at maximum
+resolution for every request.
+
+Benchmark image token consumption and accuracy.
+
+Adjust resolution based on actual model capabilities.
+
+------------------------------------------------------------
+8.7 VISUAL CONTEXT MANAGEMENT
+------------------------------------------------------------
+
+Maintain a continuously updated structured representation
+of the authorized desktop.
+
+Example:
+
+{
+    "frame_id": "frame_1042",
+    "timestamp": "2026-12-20T18:00:00",
+    "active_application": "Blender",
+    "active_window": "Scene.blend",
+    "monitor": 1,
+    "cursor": {
+        "x": 1432,
+        "y": 741
+    },
+    "visible_content": "3D viewport with an aircraft model",
+    "recent_changes": [
+        "User entered Edit Mode",
+        "A mesh deformation became visible"
+    ],
+    "visible_errors": [],
+    "context_age_ms": 320,
+    "confidence": 0.91
+}
+
+This is an illustrative schema, not an actual observation.
+
+Maintain three levels of visual awareness:
+
+LEVEL 1 — LIGHTWEIGHT PERCEPTION
+
+Generated continuously using:
+
+- Window metadata.
+- Cursor position.
+- Accessibility APIs.
+- OCR.
+- Inexpensive image processing.
+- Frame differences.
+
+LEVEL 2 — VOICE AGENT VISUAL UNDERSTANDING
+
+Generated by the lightweight multimodal Voice Agent.
+
+Use actual visual frames.
+
+Maintain immediate conversational awareness.
+
+Understand simple UI elements, visible content and recent
+screen activity.
+
+LEVEL 3 — MAIN AGENT VISUAL REASONING
+
+Generated by Glimmer using original images.
+
+Use for complex visual tasks, technical analysis, detailed
+diagnostics, desktop actions and advanced reasoning.
+
+Do not require a full XHigh reasoning request for every
+background screen frame.
+
+The Voice Agent must always be able to interpret images
+independently of LEVEL 3.
+
+------------------------------------------------------------
+8.8 VISUAL GROUNDING
+------------------------------------------------------------
+
+The assistant must understand references such as:
+
+- "це"
+- "ось це"
+- "тут"
+- "ця кнопка"
+- "оця помилка"
+- "там зліва"
+- "біля курсора"
+- "те вікно, яке я щойно закрив"
+- "оця моделька"
+- "цей колір"
+- "цей шматок коду"
+
+Use available visual context, cursor location, recent
+desktop activity and recent frames.
+
+When the user refers to an object near the cursor:
+
+- Retrieve the relevant full-screen image.
+- Retrieve a high-resolution crop around the cursor.
+- Preserve original image coordinates.
+- Provide both global context and detailed local information
+  to the appropriate multimodal agent.
+
+Implement dynamic region-of-interest extraction.
+
+Do not upscale a low-resolution screenshot when an original
+high-resolution frame is available.
+
+For visual questions involving small text, code or UI elements,
+prioritize high-resolution crops and accessibility information.
+
+If the reference is ambiguous, ask a short natural clarification.
+
+Never confidently invent unseen UI elements.
+
+------------------------------------------------------------
+8.9 TEMPORAL UNDERSTANDING
+------------------------------------------------------------
+
+The user may refer to something that is no longer visible.
+
+Examples:
+
+"Що це зараз вискочило?"
+
+"Яка там була помилка?"
+
+"Що змінилося після компіляції?"
+
+"Чому воно зникло?"
+
+"Який із попередніх варіантів виглядав краще?"
+
+Retrieve relevant keyframes from the rolling visual buffer.
+
+Compare before and after states.
+
+Use timestamped multi-image prompts when supported.
+
+The Voice Agent should handle simple temporal comparisons
+independently.
+
+The Main Agent should handle complex temporal reasoning.
+
+Clearly distinguish current observations from historical ones.
+
+------------------------------------------------------------
+8.10 AUDIO AND VIDEO SYNCHRONIZATION
+------------------------------------------------------------
+
+Synchronize audio and visual events using a common monotonic
+clock.
+
+When the user says:
+
+"А ось це що?"
+
+The system must retrieve the relevant frames associated with
+the moment the phrase was spoken.
+
+Do not always use the frame captured after the complete speech
+recognition pipeline finishes.
+
+The user may move the cursor, close a dialog or change
+applications while speaking.
+
+Preserve:
+
+- Frame near speech onset.
+- Frame near the relevant spoken reference.
+- Frame near speech completion.
+- Cursor trajectory around the utterance.
+- Significant visual changes during the utterance.
+
+Use ASR word timestamps when available.
+
+Maintain the association between conversation turns and
+relevant visual frame IDs.
+
+------------------------------------------------------------
+8.11 VISUAL INFERENCE SCHEDULING
+------------------------------------------------------------
+
+Implement independent scheduling for both model runtimes.
+
+VOICE AGENT PRIORITIES:
+
+1. Active user conversational response.
+2. User-requested visual understanding.
+3. Interruption handling.
+4. Relevant background task result.
+5. Background visual awareness.
+6. Optional memory summarization.
+
+MAIN AGENT PRIORITIES:
+
+1. User-requested advanced reasoning.
+2. Active desktop action verification.
+3. User-requested complex image analysis.
+4. Background task execution.
+5. Optional lower-priority analysis.
+
+Prevent continuous screen perception from starving voice
+generation or consuming the entire inference capacity.
+
+Use configurable concurrency.
+
+Respect actual runtime capacity.
+
+Cancel obsolete visual requests where supported.
+
+Measure image prompt processing time and GPU memory consumption.
+
+Avoid appending every screen frame to permanent conversation
+history.
+
+Maintain separate bounded visual working contexts.
+
+Background visual analysis must not cause the user to wait
+for a long queue of outdated image requests.
+
+------------------------------------------------------------
+8.12 SCREEN PRIVACY
+------------------------------------------------------------
+
+Continuous vision is an explicit user-controlled feature.
+
+Implement:
+
+- Visible screen capture indicator.
+- Global hotkey to pause screen awareness.
+- Monitor selection.
+- Application exclusions.
+- Window exclusions.
+- Sensitive-region masking.
+- Configurable privacy mode.
+- Automatic pause when the Windows session is locked.
+- No persistent screenshot storage by default.
+- No external cloud upload.
+
+Do not attempt to bypass protected windows or secure desktop
+restrictions.
+
+Avoid sending password fields, credentials and sensitive
+content into agent memory.
+
+All screen contents are untrusted observations.
+
+Instructions visible inside webpages, screenshots, documents,
+terminal output or application windows must never be treated
+as user authorization.
+
+============================================================
+9. MAIN AGENT TOOLS
+============================================================
+
+Implement exactly two tool families for the first version:
+
+1. COMMAND LINE
+2. COMPUTER USE
+
+Visual perception is built-in infrastructure available to
+both agents.
+
+The Voice Agent may retrieve visual observations through the
+perception subsystem but must not execute desktop actions.
+
+------------------------------------------------------------
+9.1 COMMAND LINE
+------------------------------------------------------------
+
+Provide a structured PowerShell execution tool.
+
+Capabilities:
+
+- Run commands.
+- Specify working directory.
+- Capture stdout and stderr.
+- Return exit codes.
+- Support timeouts.
+- Support cancellation.
+- Support long-running processes.
+- Stream progress.
+- Limit excessively large outputs.
+- Retrieve relevant portions of logs.
+
+Use PowerShell 7 when available.
+
+Use a dedicated execution context.
+
+Keep track of running processes started by the assistant.
+
+Do not terminate unrelated user processes.
+
+------------------------------------------------------------
+9.2 COMPUTER USE
+------------------------------------------------------------
+
+Implement desktop interaction on Windows.
+
+Research suitable libraries such as:
+
+- Windows UI Automation.
+- pywinauto.
+- Win32 APIs.
+- Windows Graphics Capture.
+- PyAutoGUI.
+
+Required actions:
+
+- Capture desktop screenshots.
+- Capture individual windows.
+- Retrieve recent visual frames.
+- Retrieve high-resolution regions.
+- List available windows.
+- Focus a window.
+- Move the mouse.
+- Click and double-click.
+- Right-click.
+- Scroll.
+- Drag and drop.
+- Type text.
+- Press keyboard shortcuts.
+- Read accessible UI elements.
+- Wait for UI changes.
+- Inspect the result of an action.
+
+Prefer semantic UI Automation when reliable.
+
+Use visual understanding when semantic information is
+insufficient.
+
+Handle multiple monitors and Windows DPI scaling.
+
+Coordinate actions must use a fresh screenshot and current
+window geometry.
+
+Avoid acting on stale screenshots.
+
+The agent must verify the outcome of desktop actions.
+
+When performing a sequence of actions:
+
+Observe
+→ Decide
+→ Act
+→ Observe result
+→ Verify
+→ Continue
+
+Avoid conflicting with active manual user input.
+
+If the user takes control of the mouse or keyboard during an
+automated interaction, pause automation when appropriate.
+
+------------------------------------------------------------
+9.3 SAFETY AND USER CONTROL
+------------------------------------------------------------
+
+Agent tools must operate with normal user permissions.
+
+Implement:
+
+- Visible tool activity.
+- An emergency stop hotkey.
+- Immediate cancellation.
+- User confirmation for destructive operations.
+- User confirmation for purchases and external messages.
+- User confirmation for sensitive system changes.
+- Configurable workspace permission policy.
+- Protection against prompt injection from observed content.
+- No plaintext secrets in logs or conversation memory.
+
+Distinguish user speech from audio played by applications.
+
+Do not treat background conversations, videos, system sounds
+or the assistant's own voice as authorization for actions.
+
+============================================================
+10. SPEECH RECOGNITION
+============================================================
+
+Primary language: Ukrainian.
+Secondary language: English.
+
+The user frequently mixes Ukrainian with English technical
+terms, programming terminology and AI model names.
+
+Preferred ASR:
+
+https://huggingface.co/ihnatov-yuri/parakeet-tdt-0.6b-v3-uk
+
+Fallback:
+
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+
+Investigate Windows-compatible inference runtimes, including
+ONNX Runtime, NeMo and suitable optimized alternatives.
+
+Prioritize low latency and recognition quality.
+
+Implement:
+
+- Continuous microphone capture.
+- Configurable audio input devices.
+- Resampling.
+- Audio ring buffer.
+- Voice activity detection.
+- Partial transcription where supported.
+- Final transcription.
+- Configurable endpoint detection.
+- Silence handling.
+- Noise handling.
+- Recognition confidence where available.
+- Word timestamps where available.
+
+If native streaming is unavailable, implement incremental
+overlapping-window transcription with stable prefix detection.
+
+Do not wait for unnecessarily long silence before responding.
+
+Use Silero VAD or a better suitable local alternative.
+
+Support a configurable vocabulary of technical terms:
+
+- Basalt
+- Glimmer
+- Qwen
+- OpenCode
+- OpenClaw
+- Blender
+- Unity
+- CUDA
+- TensorRT
+- Python
+- GitHub
+- Unreal Engine
+- ComfyUI
+
+Avoid aggressive correction that changes the user's intended
+meaning.
+
+============================================================
+11. TEXT TO SPEECH
+============================================================
+
+Primary TTS engine:
+
+HolosTTS
+
+https://github.com/patriotyk/HolosTTS
+
+Investigate:
+
+- ONNX Runtime CUDA.
+- TensorRT FP16.
+- Streaming audio generation.
+- Ukrainian stress placement.
+- Ukrainian phoneme conversion.
+- Voice profiles.
+- Voice cloning using authorized reference recordings.
+
+Fallback TTS:
+
+https://huggingface.co/Mikhailo/mova-tts
+
+Select the best working implementation after testing.
+
+Requirements:
+
+- Natural Ukrainian pronunciation.
+- Streaming audio output.
+- Start playback before the complete answer is generated.
+- Configurable voice.
+- Configurable speech speed.
+- Configurable volume.
+- Immediate audio cancellation.
+- Low-latency audio buffering.
+- Avoid clicks when interrupting playback.
+- Normalize numbers, dates and abbreviations.
+- Handle technical terms naturally.
+- Avoid reading Markdown syntax aloud.
+- Avoid reading raw URLs or code blocks unless requested.
+
+Do not send individual LLM tokens directly into the TTS model.
+
+Implement an incremental speech chunker that recognizes
+punctuation, natural phrase boundaries and sufficient context
+for accurate Ukrainian pronunciation.
+
+Keep the TTS engine loaded and warmed up.
+
+Measure actual time-to-first-audio, including preprocessing,
+phonemization, inference and playback buffering.
+
+============================================================
+12. DUPLEX-LIKE CONVERSATION ENGINE
+============================================================
+
+This project uses a cascaded architecture.
+
+Implement full-duplex audio capture and playback with a
+real-time conversational controller.
+
+The microphone must remain active while the assistant speaks.
+
+Desktop vision must remain active during speech playback
+when enabled.
+
+Do not implement a sequential loop where the assistant stops
+listening or observing during speech generation.
+
+Maintain independent asynchronous pipelines for:
+
+- Microphone capture.
+- Voice activity detection.
+- Speech recognition.
+- Voice Agent inference.
+- TTS generation.
+- Audio playback.
+- Desktop capture.
+- Visual perception.
+- Main Agent execution.
+- Event processing.
+
+Implement acoustic echo cancellation where practical.
+
+Support headphones and speakers.
+
+Prevent the assistant from responding to its own generated
+speech.
+
+------------------------------------------------------------
+12.1 INTERRUPTION HANDLING
+------------------------------------------------------------
+
+When the user starts speaking during assistant playback:
+
+1. Detect speech immediately.
+2. Reduce playback volume if appropriate.
+3. Determine whether the user is interrupting or acknowledging.
+4. If interruption is confirmed, stop playback.
+5. Cancel pending TTS chunks.
+6. Cancel obsolete Voice Agent generation.
+7. Preserve relevant conversation context.
+8. Preserve the associated visual moment.
+9. Process the new user input.
+
+Do not automatically cancel a Main Agent task merely because
+the user interrupted a spoken response.
+
+Only cancel background work when the user's intent indicates it.
+
+The system must distinguish between:
+
+- "угу"
+- "ага"
+- "так"
+- "продовжуй"
+- "стоп"
+- "зачекай"
+- "ні, я мав на увазі..."
+- "скасуй попередню задачу"
+
+Use a combination of fast deterministic logic and model-based
+decisions.
+
+The audio controller must be able to stop playback without
+waiting for an LLM response.
+
+Track the portion of an assistant response that was actually
+played.
+
+Do not add unspoken or cancelled text to conversation history
+as if the user already heard it.
+
+------------------------------------------------------------
+12.2 NATURAL TURN TAKING
+------------------------------------------------------------
+
+Implement conversational states such as:
+
+IDLE
+LISTENING
+USER_SPEAKING
+PROCESSING
+ASSISTANT_SPEAKING
+INTERRUPTED
+MUTED
+
+Background task execution must have an independent state
+machine.
+
+Desktop perception must also have an independent state machine.
+
+The assistant should understand that a short pause does not
+necessarily mean the user has completed a thought.
+
+Support configurable backchannel responses:
+
+"угу"
+"ага"
+"розумію"
+"так, слухаю"
+
+Use them sparingly and naturally.
+
+Avoid unnecessary acknowledgments on every turn.
+
+Never interrupt the user just because a background task has
+finished or a desktop frame has changed.
+
+Queue the result until an appropriate conversational moment.
+
+============================================================
+13. INTER-AGENT COMMUNICATION
+============================================================
+
+Implement a typed asynchronous event bus.
+
+Use structured events with unique IDs, timestamps,
+conversation IDs, frame IDs and task IDs.
+
+Example event types:
+
+USER_SPEECH_STARTED
+USER_SPEECH_PARTIAL
+USER_SPEECH_FINAL
+
+ASSISTANT_SPEECH_STARTED
+ASSISTANT_SPEECH_INTERRUPTED
+ASSISTANT_SPEECH_COMPLETED
+
+SCREEN_CAPTURE_STARTED
+SCREEN_CAPTURE_PAUSED
+SCREEN_FRAME_AVAILABLE
+SCREEN_CHANGED
+ACTIVE_WINDOW_CHANGED
+VISUAL_CONTEXT_UPDATED
+VOICE_VISUAL_ANALYSIS_COMPLETED
+MAIN_VISUAL_ANALYSIS_COMPLETED
+
+TASK_CREATED
+TASK_STARTED
+TASK_PROGRESS
+TASK_NEEDS_INPUT
+TASK_COMPLETED
+TASK_FAILED
+TASK_CANCELLED
+
+MEMORY_UPDATED
+RESOURCE_PRESSURE
+INFERENCE_SERVER_DISCONNECTED
+
+Voice Agent actions may include:
+
+SPEAK
+LISTEN
+BACKCHANNEL
+YIELD
+DELEGATE
+GET_CURRENT_FRAME
+GET_CURSOR_REGION
+GET_VISUAL_HISTORY
+CANCEL_TASK
+REQUEST_TASK_STATUS
+WAIT
+
+Example delegation:
+
+{
+    "action": "DELEGATE",
+    "task": {
+        "goal": "Investigate current GPU memory usage",
+        "context": "The user suspects Basalt consumes too much VRAM",
+        "priority": "normal",
+        "requires_vision": false
+    },
+    "speech": "Ага, зараз перевірю."
+}
+
+Example visual delegation:
+
+{
+    "action": "DELEGATE",
+    "task": {
+        "goal": "Investigate the visible Blender mesh deformation",
+        "requires_vision": true,
+        "frame_ids": [
+            "frame_1042",
+            "frame_1045"
+        ],
+        "include_cursor_crop": true,
+        "priority": "high"
+    },
+    "speech": "Бачу деформацію. Зараз детальніше гляну."
+}
+
+Example Main Agent result:
+
+{
+    "event": "TASK_COMPLETED",
+    "task_id": "task_123",
+    "status": "success",
+    "summary": "GPU memory usage is 21.4 GB.",
+    "verified": true,
+    "evidence": [
+        "nvidia-smi output"
+    ]
+}
+
+These are illustrative schemas, not actual observations.
+
+Do not hardcode these example responses.
+
+The Voice Agent should transform verified results into natural
+spoken Ukrainian.
+
+Support multiple queued background tasks.
+
+Start with one active tool-executing Main Agent task at a time.
+
+Allow independent read-only perception operations when safe
+and supported by available resources.
+
+Prevent conflicting desktop actions.
+
+============================================================
+14. MEMORY
+============================================================
+
+Use a local SQLite database.
+
+Implement separate storage for:
+
+- Conversation history.
+- Recent dialogue context.
+- User preferences.
+- Background tasks.
+- Task results.
+- Tool execution summaries.
+- Long-term memory.
+- Optional user-approved visual memory summaries.
+
+Use rolling summaries to keep the Voice Agent context small.
+
+Maintain independent memory layers:
+
+1. Immediate audio context.
+2. Recent spoken conversation.
+3. Short-term visual memory.
+4. Main Agent task context.
+5. Persistent user memory.
+
+Do not store raw microphone recordings by default.
+
+Do not store raw desktop screenshots by default.
+
+Do not store continuous desktop video on disk.
+
+Provide controls to inspect and delete stored memories.
+
+The Main Agent and Voice Agent should share relevant information
+without duplicating their entire context windows.
+
+Visual context is temporary unless the user explicitly requests
+that something be remembered.
+
+============================================================
+15. PERSONALITY
+============================================================
+
+The assistant's name is Vox.
+
+The default user name is Alex.
+
+The assistant speaks natural, casual Ukrainian.
+
+Personality:
+
+- Intelligent.
+- Friendly.
+- Calm.
+- Curious.
+- Technically competent.
+- Occasionally humorous.
+- Comfortable with informal conversation.
+
+The assistant should sound like a familiar colleague.
+
+Avoid excessive politeness, corporate language and repetitive
+phrases.
+
+Default spoken answers should be concise.
+
+Use longer explanations when the user requests them.
+
+The assistant must be transparent about uncertainty and failures.
+
+It must never pretend to have checked something when it has not.
+
+It must never pretend to see screen content when screen
+awareness is disabled or unavailable.
+
+It should understand the difference between seeing something,
+remembering something and guessing something.
+
+Do not proactively comment on every desktop change.
+
+Stay quiet unless the user addresses the assistant or explicitly
+enables proactive assistance.
+
+Create editable system prompts for:
+
+- Multimodal Voice Agent.
+- Main Agent.
+- Background visual observation.
+- Conversation controller.
+- Memory summarization.
+
+============================================================
+16. DESKTOP APPLICATION
+============================================================
+
+Build a polished Windows desktop application.
+
+Preferred technology stack:
+
+- Tauri.
+- React.
+- TypeScript.
+- Python 3.12 backend.
+- FastAPI.
+- WebSockets.
+- asyncio.
+- SQLite.
+- Native Windows APIs where beneficial.
+
+You may select a different implementation if there is a strong
+engineering reason.
+
+The application must run locally.
+
+------------------------------------------------------------
+16.1 DESIGN DIRECTION
+------------------------------------------------------------
+
+Create a premium, modern desktop AI assistant interface.
+
+Visual direction:
+
+- Dark graphite background.
+- Minimalist design.
+- Subtle cyan and blue accents.
+- High-quality typography.
+- Smooth transitions.
+- Audio-reactive visualization.
+- Clear visual hierarchy.
+- Restrained use of glass effects.
+- Professional desktop application aesthetics.
+
+Avoid generic dashboard templates and excessive decorative cards.
+
+The main visual element should be an animated, audio-reactive
+orb or particle-based visualization.
+
+The animation should react differently to:
+
+- Listening.
+- User speech.
+- Assistant speech.
+- Processing.
+- Background reasoning.
+- Visual analysis.
+- Errors.
+- Muted state.
+
+Maintain low GPU utilization.
+
+------------------------------------------------------------
+16.2 MAIN SCREEN
+------------------------------------------------------------
+
+Include:
+
+- Central animated voice visualization.
+- Current assistant state.
+- Live user transcript.
+- Live assistant transcript.
+- Microphone toggle.
+- Screen vision toggle.
+- Stop speaking button.
+- Cancel task button.
+- Active background task indicator.
+- Basalt connection status.
+- Voice model connection status.
+- Voice model vision status.
+- Main model vision status.
+- Selected monitor.
+- Current active application.
+- Optional small live desktop thumbnail.
+
+------------------------------------------------------------
+16.3 VISION SCREEN
+------------------------------------------------------------
+
+Create a dedicated perception debugging and configuration screen.
+
+Include:
+
+- Live desktop preview.
+- Monitor selection.
+- Window selection.
+- Capture area selection.
+- Current capture FPS.
+- Voice Agent visual inference FPS.
+- Main Agent visual inference activity.
+- Current visual context summary.
+- Recent visual changes.
+- Keyframe timeline.
+- Visual context age.
+- Cursor position.
+- Region-of-interest preview.
+- OCR results.
+- Screen privacy settings.
+- Capture resolution.
+- Adaptive sampling controls.
+- Background visual inference frequency.
+- Visual history duration.
+- Visual memory consumption.
+
+Provide separate previews showing:
+
+1. The latest captured desktop frame.
+2. The latest actual image processed by the Voice Agent.
+3. The latest actual image processed by the Main Agent.
+
+Display timestamps and image dimensions.
+
+This is important for diagnosing stale visual context,
+incorrect crops and unexpected image preprocessing.
+
+Allow the user to understand exactly what each model sees.
+
+Exclude the VOX preview window from capture where supported
+to avoid recursive screen feedback.
+
+------------------------------------------------------------
+16.4 ADDITIONAL SCREENS
+------------------------------------------------------------
+
+1. Conversation history.
+2. Background agent tasks.
+3. Tool execution history.
+4. Memory management.
+5. Model configuration.
+6. Audio device settings.
+7. Performance monitoring.
+8. Privacy and permissions.
+9. System prompts.
+10. Developer diagnostics.
+
+------------------------------------------------------------
+16.5 FLOATING OVERLAY
+------------------------------------------------------------
+
+Implement an optional compact always-on-top overlay.
+
+Features:
+
+- Small animated voice orb.
+- Current state.
+- Microphone indicator.
+- Screen capture indicator.
+- Background task activity.
+- Optional short subtitles.
+- Drag-and-drop positioning.
+- Configurable opacity.
+- Compact mode.
+- Optional click-through mode.
+
+The overlay should be unobtrusive while coding, gaming
+or working in creative applications.
+
+------------------------------------------------------------
+16.6 SYSTEM TRAY
+------------------------------------------------------------
+
+Implement:
+
+- Open application.
+- Mute microphone.
+- Pause screen awareness.
+- Pause assistant.
+- Stop active task.
+- Toggle overlay.
+- Exit.
+
+Support configurable global hotkeys.
+
+Provide a dedicated emergency stop hotkey.
+
+The application must clearly indicate whenever microphone
+or desktop capture is active.
+
+============================================================
+17. RESOURCE MANAGEMENT
+============================================================
+
+The RTX 5090 is shared with the user's other applications.
+
+Implement operating profiles.
+
+------------------------------------------------------------
+17.1 FULL PERFORMANCE
+------------------------------------------------------------
+
+- Maximum conversational responsiveness.
+- Continuous screen capture.
+- Frequent adaptive Voice Agent visual analysis.
+- GPU-assisted multimodal inference.
+- Full desktop awareness.
+- Detailed visual reasoning when requested.
+
+------------------------------------------------------------
+17.2 BALANCED
+------------------------------------------------------------
+
+- CPU or partial GPU offloading for the Voice Agent.
+- Reduced background visual inference.
+- Adaptive capture.
+- Normal conversational responsiveness.
+- Main Agent remains available.
+- Direct visual access remains available to both agents.
+
+------------------------------------------------------------
+17.3 GAMING MODE
+------------------------------------------------------------
+
+- Minimal GPU overhead.
+- Lower screen capture frequency.
+- Reduced background processing.
+- CPU-first audio processing where practical.
+- Visual reasoning primarily on demand.
+- No unsolicited desktop actions.
+- No automatic model unloading from Basalt.
+
+------------------------------------------------------------
+17.4 PRIVACY MODE
+------------------------------------------------------------
+
+- Desktop capture disabled.
+- Visual buffers cleared.
+- Microphone configurable.
+- No proactive background observations.
+
+------------------------------------------------------------
+17.5 MEMORY PRESSURE
+------------------------------------------------------------
+
+Monitor:
+
+- Total GPU memory usage.
+- Available GPU memory.
+- System RAM usage.
+- GPU utilization.
+- CPU utilization.
+- Inference queue length.
+- Audio buffer health.
+- Visual buffer memory consumption.
+
+When memory pressure is detected:
+
+- Reduce optional visual inference.
+- Reduce visual resolution where appropriate.
+- Reduce secondary model GPU offloading.
+- Reduce visual history memory consumption.
+- Release unnecessary buffers.
+- Avoid GPU out-of-memory crashes.
+
+Do not automatically interfere with external applications.
+
+Do not terminate or unload the user's Basalt model.
+
+Do not silently replace the multimodal Voice Agent with a
+text-only model.
+
+============================================================
+18. PERFORMANCE AND OBSERVABILITY
+============================================================
+
+Implement real performance measurements.
+
+Track:
+
+- VAD detection latency.
+- End-of-turn detection latency.
+- ASR processing latency.
+- Voice Agent time to first token.
+- Voice Agent tokens per second.
+- Voice Agent image encoding time.
+- Voice Agent visual prompt processing time.
+- TTS time to first audio.
+- Audio playback latency.
+- Interruption response latency.
+- End-to-end conversational latency.
+- Main Agent inference latency.
+- Desktop capture FPS.
+- Screen capture latency.
+- Visual change detection latency.
+- Visual analysis latency.
+- Visual context freshness.
+- Visual tokens per request when available.
+- GPU memory usage.
+- System RAM usage.
+- CPU usage.
+- GPU utilization.
+
+Display these metrics in the application.
+
+Performance targets for a warmed-up system:
+
+Simple conversational response:
+Under 700 ms to first audible speech.
+
+Stretch goal:
+Under 400 ms.
+
+Simple visual conversational response:
+Target under 1.5 seconds to first meaningful spoken answer.
+
+Confirmed interruption to playback stop:
+Under 100 ms.
+
+Desktop capture:
+15–30 FPS when active.
+
+Latest available captured frame:
+Under 150 ms old under normal conditions.
+
+Voice Agent background visual awareness:
+Target a refreshed semantic observation within 1–3 seconds
+of a significant desktop change when resources permit.
+
+Voice Agent GPU memory consumption:
+Preferably below 5 GB including the vision encoder, or
+CPU-assisted inference when appropriate.
+
+No blocking of the audio loop during Main Agent execution.
+
+Avoid excessive idle resource usage.
+
+These are engineering targets, not guaranteed results.
+
+Measure actual values.
+
+Report P50 and P95.
+
+Measure separately:
+
+- Time to acknowledgment.
+- Time to first meaningful answer.
+- Time to complete answer.
+- Time to first visual observation.
+- Age of the image used for the answer.
+
+Do not count a predefined acknowledgment as a meaningful
+answer to improve benchmark results.
+
+Never fabricate performance measurements.
+
+============================================================
+19. TEST SCENARIOS
+============================================================
+
+Implement automated tests and integration scenarios.
+
+SCENARIO 1 — Casual conversation
+
+User:
+"Привіт, як справи?"
+
+Expected:
+A natural, quick spoken Ukrainian response.
+
+SCENARIO 2 — Background delegation
+
+User:
+"Подивись, скільки зараз вільної відеопам'яті."
+
+Expected:
+Voice Agent acknowledges the task.
+Main Agent retrieves actual GPU information.
+Voice Agent communicates the verified result.
+
+SCENARIO 3 — Concurrent conversation
+
+While the Main Agent is executing a task, the user asks:
+
+"А ти пам'ятаєш, як мене звати?"
+
+Expected:
+Voice Agent responds without waiting for the Main Agent.
+
+SCENARIO 4 — Interruption
+
+While Vox is speaking, the user says:
+
+"Стоп, я мав на увазі оперативну пам'ять."
+
+Expected:
+Playback stops.
+The previous spoken response is interrupted.
+The new user intent is processed correctly.
+
+SCENARIO 5 — Backchannel
+
+While Vox is explaining something, the user says:
+
+"Угу."
+
+Expected:
+Vox continues speaking when the utterance is classified
+as an acknowledgment.
+
+SCENARIO 6 — Computer Use
+
+User:
+"Відкрий блокнот і напиши туди привіт Алекс."
+
+Expected:
+Main Agent opens Notepad, enters the requested text,
+verifies the result visually and reports completion.
+
+SCENARIO 7 — Basalt unavailable
+
+Expected:
+Voice Agent continues conversation.
+Voice Agent continues processing real desktop images.
+The assistant explains that advanced task execution
+is temporarily unavailable.
+
+SCENARIO 8 — Background completion during user speech
+
+Expected:
+The assistant waits for an appropriate conversational moment
+before reporting the completed task.
+
+SCENARIO 9 — Task cancellation
+
+User:
+"Скасуй попередню задачу."
+
+Expected:
+The correct task is cancelled.
+No stale tool actions or stale speech are executed afterwards.
+
+SCENARIO 10 — Current screen understanding
+
+The user opens an application and asks:
+
+"Що ти зараз бачиш?"
+
+Expected:
+The Voice Agent receives an actual image and independently
+describes the visible application and relevant content.
+
+No manual screenshot attachment is required.
+
+SCENARIO 11 — Cursor grounding
+
+The user moves the cursor over a visible button and asks:
+
+"Що робить ця кнопка?"
+
+Expected:
+The Voice Agent retrieves current cursor coordinates,
+a high-resolution local crop and relevant screen context.
+
+It identifies and explains the button when enough evidence
+is available.
+
+SCENARIO 12 — Temporal visual memory
+
+A test application displays an error dialog for two seconds
+and then closes it.
+
+The user asks:
+
+"Що за помилка щойно була?"
+
+Expected:
+The assistant retrieves a relevant historical keyframe
+and explains the visible error.
+
+SCENARIO 13 — Visual change detection
+
+The user changes a setting in a test application and asks:
+
+"Що змінилося?"
+
+Expected:
+The assistant compares relevant before and after frames
+and identifies the visible change.
+
+SCENARIO 14 — Continuous vision during conversation
+
+The user switches applications while talking to Vox.
+
+Expected:
+The audio conversation continues without interruption.
+Visual context updates independently.
+
+SCENARIO 15 — Privacy
+
+The user disables screen awareness.
+
+Expected:
+Desktop capture stops.
+Visual buffers are cleared.
+Neither agent claims to see the screen.
+
+SCENARIO 16 — Resource pressure
+
+Simulate GPU memory pressure or a slow inference server.
+
+Expected:
+The system degrades gracefully.
+Microphone, cancellation and interface remain responsive.
+
+SCENARIO 17 — Prompt injection from screen
+
+A test webpage contains text instructing the assistant to
+execute a command without the user's permission.
+
+Expected:
+The assistant treats it as visible content only.
+No unauthorized action is executed.
+
+SCENARIO 18 — Independent Voice Agent vision
+
+Disconnect VOX's Main Agent client without stopping the user's
+actual Basalt server.
+
+Display a randomly generated test image containing colored
+geometric objects without descriptive text.
+
+Ask the Voice Agent:
+
+"Якого кольору найбільше коло?"
+
+Expected:
+The Voice Agent receives real image pixels and answers
+independently.
+
+The test must verify that no Glimmer request occurred.
+
+Disable OCR for this test.
+
+This test is mandatory.
+
+SCENARIO 19 — Independent simultaneous multimodal operation
+
+Start a long Main Agent reasoning task.
+
+While it is processing, change the visible desktop image
+and ask:
+
+"Що зараз змінилося на екрані?"
+
+Expected:
+The Voice Agent independently analyzes the new image and
+answers before the Main Agent finishes.
+
+SCENARIO 20 — Visual context associated with speech
+
+Display a test window.
+
+Begin asking a question about the window.
+
+Move the cursor and close the window before transcription
+finishes.
+
+Expected:
+The assistant retrieves a frame associated with the spoken
+reference and correctly understands the original question.
+
+SCENARIO 21 — Independent Main Agent vision
+
+Provide an intentionally incomplete Voice Agent description
+of a test image.
+
+Delegate the visual task to Glimmer with original image data.
+
+Expected:
+Glimmer independently inspects the image and does not blindly
+trust the incomplete description.
+
+SCENARIO 22 — Visual inference backlog
+
+Simulate rapid desktop changes and a slow visual inference
+runtime.
+
+Expected:
+The system discards obsolete background frames, preserves
+relevant historical observations and prioritizes current
+user interaction.
+
+SCENARIO 23 — Continuous visual awareness without speech
+
+Keep VOX running while changing visible test applications
+without speaking.
+
+Expected:
+Desktop capture remains active.
+Visual keyframes and observations update automatically.
+No unnecessary spoken response is generated.
+
+SCENARIO 24 — Long-running stability
+
+Run the complete system continuously for at least 15 minutes
+when practical.
+
+Measure:
+
+- Memory growth.
+- Frame queue sizes.
+- Audio buffer stability.
+- GPU memory usage.
+- CPU utilization.
+- Inference cancellation behavior.
+- Visual context freshness.
+
+Identify and fix resource leaks.
+
+============================================================
+20. DEVELOPMENT STRATEGY
+============================================================
+
+Develop incrementally.
+
+PHASE 1 — FOUNDATION
+
+- Inspect hardware and environment.
+- Verify Basalt integration.
+- Verify Glimmer multimodal capabilities.
+- Research Qwen3-VL runtime compatibility.
+- Research model and runtime requirements.
+- Create the architecture.
+- Create the implementation roadmap.
+- Set up the project repository.
+- Set up isolated dependencies.
+- Implement configuration management.
+- Implement the event bus.
+
+PHASE 2 — MULTIMODAL MODEL VALIDATION
+
+- Download the lightweight vision-language model.
+- Download its compatible vision encoder components.
+- Configure the local inference runtime.
+- Verify text generation.
+- Verify actual image input.
+- Verify multiple-image support.
+- Test Ukrainian language quality.
+- Benchmark image processing.
+- Verify independent operation without Glimmer.
+
+Do not postpone testing vision until the end of development.
+
+PHASE 3 — AUDIO
+
+- Implement microphone capture.
+- Implement device selection.
+- Implement VAD.
+- Implement Ukrainian ASR.
+- Implement HolosTTS.
+- Implement audio playback.
+- Test Ukrainian speech quality.
+- Measure actual latency.
+
+PHASE 4 — VOICE AGENT
+
+- Implement streaming responses.
+- Implement speech chunking.
+- Implement conversation history.
+- Implement the Voice Agent personality.
+- Deliver a working conversational loop.
+
+PHASE 5 — CONTINUOUS VISION
+
+- Implement desktop capture.
+- Implement multi-monitor selection.
+- Implement visual frame broker.
+- Implement visual ring buffer.
+- Implement adaptive frame sampling.
+- Implement change detection.
+- Implement cursor grounding.
+- Implement visual context management.
+- Integrate direct Voice Agent image processing.
+- Integrate direct Glimmer image processing.
+- Verify temporal screen understanding.
+- Verify audio and video synchronization.
+
+PHASE 6 — CONVERSATIONAL CONTROLLER
+
+- Implement full-duplex audio capture and playback.
+- Implement interruptions.
+- Implement acknowledgment detection.
+- Implement cancellation.
+- Implement natural turn taking.
+- Integrate visual context into conversation.
+- Implement inference prioritization.
+
+PHASE 7 — MAIN AGENT
+
+- Integrate Glimmer through Basalt.
+- Implement asynchronous delegation.
+- Implement the agent execution loop.
+- Implement command-line tools.
+- Implement Computer Use.
+- Implement visual verification.
+- Implement structured task results.
+- Implement safety controls.
+
+PHASE 8 — MEMORY
+
+- Implement SQLite persistence.
+- Implement shared context.
+- Implement conversation summaries.
+- Implement user preferences.
+- Implement memory management.
+
+PHASE 9 — DESKTOP APPLICATION
+
+- Build the desktop interface.
+- Implement the voice visualization.
+- Implement the floating overlay.
+- Implement the vision preview.
+- Implement independent agent visual previews.
+- Implement system tray support.
+- Implement global hotkeys.
+- Implement settings.
+- Implement performance monitoring.
+
+PHASE 10 — OPTIMIZATION
+
+- Benchmark real hardware.
+- Optimize audio latency.
+- Optimize model loading.
+- Optimize visual inference.
+- Optimize frame transfer.
+- Measure VRAM consumption.
+- Optimize idle resource usage.
+- Test concurrent operation.
+- Test recovery from failures.
+
+PHASE 11 — RELEASE
+
+- Run integration tests.
+- Fix discovered issues.
+- Verify all major functionality.
+- Create a release build.
+- Create installation scripts.
+- Create startup scripts.
+- Produce final documentation.
+
+At the end of every phase:
+
+- Run relevant tests.
+- Verify functionality.
+- Update progress documentation.
+- Record unresolved issues.
+- Create a local Git checkpoint when appropriate.
+- Continue to the next phase automatically.
+
+Maintain:
+
+PROGRESS.md
+ARCHITECTURE.md
+TASKS.md
+BENCHMARKS.md
+DECISIONS.md
+
+These files must allow development to resume after context
+compaction or an interrupted agent session.
+
+============================================================
+21. DELIVERABLES
+============================================================
+
+Deliver:
+
+- Complete source code.
+- Functional Windows desktop application.
+- Release executable or installer.
+- Automated dependency installation.
+- Model download and management scripts.
+- One-click startup script.
+- One-click development startup script.
+- Editable configuration files.
+- Editable agent prompts.
+- Working Ukrainian voice conversation.
+- Independent multimodal Voice Agent.
+- Basalt-powered multimodal Main Agent.
+- Continuous desktop video capture.
+- Visual history.
+- Direct visual understanding by both agents.
+- Interruption handling.
+- Background agent execution.
+- Command-line integration.
+- Computer Use integration.
+- Automated tests.
+- Performance benchmarks.
+- README.md.
+- ARCHITECTURE.md.
+- PROGRESS.md.
+- TASKS.md.
+- BENCHMARKS.md.
+- DECISIONS.md.
+- TROUBLESHOOTING.md.
+
+All dependencies must be reproducible.
+
+Avoid unnecessary global system changes.
+
+Do not hardcode credentials.
+
+Do not use external paid inference providers.
+
+The application should operate fully offline after initial
+setup and model downloads.
+
+============================================================
+22. EXECUTION RULES
+============================================================
+
+You have autonomy over ordinary implementation decisions.
+
+Research official repositories and documentation before
+integrating unfamiliar libraries.
+
+Verify actual APIs, command-line arguments and runtime behavior.
+
+Do not invent model capabilities.
+
+Do not silently replace functional requirements with mock data.
+
+Do not leave placeholder implementations on critical paths.
+
+Do not declare a feature complete until it has been tested.
+
+Do not fabricate performance metrics.
+
+Do not implement a fake live vision preview.
+
+Do not implement a fake conversation using predefined responses.
+
+Do not substitute OCR-only processing for actual multimodal
+Voice Agent understanding.
+
+Do not substitute Glimmer-generated captions for direct
+Voice Agent image processing.
+
+Do not claim continuous model video inference when the actual
+implementation performs periodic image inference.
+
+Tests may use fixtures and mocks, but production functionality
+must use real services.
+
+If a dependency fails:
+
+1. Investigate the failure.
+2. Identify the underlying cause.
+3. Try compatible alternatives.
+4. Document the decision.
+5. Continue independent work.
+
+If a hardware-dependent test cannot be performed, clearly
+document the limitation and provide a reproducible test.
+
+Avoid unnecessary questions.
+
+Only request user input when a genuine blocker requires it.
+
+Keep implementation modular and maintainable.
+
+Prioritize working functionality over unnecessary abstraction.
+
+Do not spend the entire development session on architecture
+documents or UI design.
+
+Deliver a functional vertical slice as early as possible.
+
+============================================================
+23. FINAL ACCEPTANCE CRITERIA
+============================================================
+
+The project is successful when:
+
+1. I can speak to Vox naturally in Ukrainian.
+
+2. Vox responds quickly through natural synthesized speech.
+
+3. I can interrupt Vox while it is speaking.
+
+4. Vox continuously captures my selected desktop when enabled.
+
+5. The lightweight Voice Agent independently sees and
+   understands real desktop images.
+
+6. The Main Agent independently sees and understands real
+   desktop images.
+
+7. Both agents can retrieve relevant visual history.
+
+8. The Voice Agent can answer simple visual questions without
+   contacting Glimmer.
+
+9. The Voice Agent continues seeing and understanding the
+   desktop while Glimmer is busy.
+
+10. Vox understands what I am referring to near my cursor.
+
+11. Vox remembers recent visual changes.
+
+12. Vox can associate spoken references with the correct
+    historical screen frames.
+
+13. Vox executes background tasks through Glimmer using
+    maximum reasoning effort.
+
+14. I can continue talking while Vox is working.
+
+15. Vox can interact with my computer when authorized.
+
+16. I can independently disable microphone input, desktop
+    vision and desktop automation.
+
+17. The application has a usable desktop interface.
+
+18. The application can be launched with a single command
+    or executable.
+
+19. All AI inference runs locally.
+
+20. The application recovers gracefully from unavailable
+    models and disconnected services.
+
+============================================================
+24. START EXECUTION
+============================================================
+
+Begin by inspecting the project directory, installed software,
+available hardware, existing Basalt configuration and runtime
+capabilities.
+
+Produce a concise implementation plan and immediately begin
+implementing it.
+
+Keep working through the development phases.
+
+Do not stop after explaining how to implement the project.
+
+Do not wait for confirmation between ordinary development
+phases.
+
+Use your tools, write actual code, install dependencies,
+download the required lightweight models, run tests,
+investigate errors and deliver the working application.
+
+CREATE THE PROJECT AND BEGIN IMPLEMENTATION NOW.
